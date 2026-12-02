@@ -430,7 +430,10 @@ begin
    'platform',jsonb_build_object(
     'students',(select count(distinct user_id) from attempts),
     'attempts',(select count(*) from attempts),
-    'published_quizzes',(select count(*) from public.quizzes where is_published)
+    'published_quizzes',(select count(*) from public.quizzes where is_published),
+    'average_percentage',(select round(avg(percentage),1) from attempts),
+    'highest_percentage',(select max(percentage) from attempts),
+    'lowest_percentage',(select min(percentage) from attempts)
    ),
    'me',coalesce((
     select jsonb_build_object(
@@ -441,7 +444,7 @@ begin
    ),'{}'::jsonb),
    'leaderboard',coalesce((
     select jsonb_agg(jsonb_build_object(
-     'rank',rank,'user_id',user_id,'display_name',display_name,
+     'rank',rank,'is_me',(user_id=auth.uid()),'display_name',display_name,
      'average_percentage',average_percentage,'completed_count',completed_count,
      'best_percentage',best_percentage
     ) order by rank)
