@@ -207,3 +207,38 @@ button,.btn,a{-webkit-tap-highlight-color:transparent}
 .student-quiz-card .btn{align-self:stretch}
 .no-quiz{font-size:12px;margin:0}
 @media(max-width:760px){.student-quiz-grid{grid-template-columns:minmax(0,1fr)}.student-quiz-card{padding:14px}.student-quiz-card .btn{width:100%;min-height:42px}}
+
+/* Subject selection and separate quiz screen */
+.subject-select-card{
+ width:100%;min-height:190px;padding:28px;text-align:left;display:flex;flex-direction:column;
+ align-items:flex-start;justify-content:center;gap:15px;cursor:pointer;color:var(--ink);
+ transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
+ background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(239,242,255,.88));
+}
+.subject-select-card:hover{transform:translateY(-5px);border-color:#aab5f5;box-shadow:0 20px 42px rgba(70,85,160,.16)}
+.subject-card-title{font-size:clamp(25px,3vw,34px);font-weight:800;letter-spacing:-.8px}
+.subject-card-hint{font-size:13px;font-weight:700;color:var(--blue)}
+.subject-card-hint span{display:inline-block;margin-left:5px;transition:transform .2s ease}
+.subject-select-card:hover .subject-card-hint span{transform:translateX(5px)}
+.subject-detail-view{animation:subjectViewIn .42s cubic-bezier(.2,.75,.25,1) both}
+.subject-back{margin-bottom:22px}
+.subject-detail-heading{padding:26px 28px;margin-bottom:20px;border-radius:20px;background:linear-gradient(120deg,#eef1ff,#f7f3ff);border:1px solid #e4e8ff}
+.subject-detail-heading .chip{margin-bottom:8px}
+.subject-detail-heading h3{font-size:clamp(27px,4vw,36px);margin:8px 0;letter-spacing:-1px}
+.subject-detail-heading p{margin:0}
+.subject-detail-view .subject-lesson{padding:20px;margin:14px 0 0;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.62)}
+.subject-detail-view .subject-lesson h4{font-size:16px;margin-bottom:15px}
+.subject-detail-view .student-quiz-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.subject-detail-view .student-quiz-card{min-height:145px;padding:19px;border-radius:17px;transition:transform .22s ease,box-shadow .22s ease}
+.subject-detail-view .student-quiz-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(58,75,130,.12)}
+@keyframes subjectViewIn{from{opacity:0;transform:translateY(16px) scale(.99);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(max-width:760px){
+ .subject-select-card{min-height:155px;padding:22px}
+ .subject-detail-heading{padding:21px;border-radius:17px}
+ .subject-detail-view .student-quiz-grid{grid-template-columns:minmax(0,1fr)}
+ .subject-detail-view .student-quiz-card{min-height:130px}
+}
+@media(prefers-reduced-motion:reduce){
+ .subject-detail-view{animation:none}
+ .subject-select-card,.subject-detail-view .student-quiz-card{transition:none}
+}
