@@ -377,3 +377,89 @@ end;
 $$;
 revoke all on function public.check_quiz_answer(uuid,uuid,uuid) from public, anon;
 grant execute on function public.check_quiz_answer(uuid,uuid,uuid) to authenticated;
+
+
+-- QuizHub student analytics and privacy-limited leaderboard.
+create index if not exists quiz_attempts_completed_user_idx
+ on public.quiz_attempts(user_id, completed_at desc);
+create index if not exists quiz_attempts_completed_quiz_idx
+ on public.quiz_attempts(quiz_id, completed_at desc);
+
+create or replace function public.get_quizhub_analytics()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=public
+as $$
+begin
+ if auth.uid() is null then
+  raise exception 'Please sign in to view QuizHub analytics.';
+ end if;
+
+ return (
+  with attempts as (
+   select a.user_id,a.score,a.total_marks,a.percentage,a.completed_at,q.title as quiz_title,
+          p.full_name
+   from public.quiz_attempts a
+   join public.profiles p on p.id=a.user_id
+   join public.quizzes q on q.id=a.quiz_id
+  ),
+  per_user as (
+   select user_id,
+          coalesce(nullif(
+            split_part(trim(coalesce(full_name,'')),' ',1) ||
+            case when position(' ' in trim(coalesce(full_name,'')))>0
+                 then ' '||left(split_part(trim(full_name),' ',2),1)||'.' else '' end,
+            ''),'Student') as display_name,
+          count(*)::int as completed_count,
+          round(avg(percentage),1) as average_percentage,
+          max(percentage) as best_percentage,
+          min(percentage) as lowest_percentage,
+          sum(score) as total_score,
+          sum(total_marks) as total_marks
+   from attempts
+   group by user_id,full_name
+  ),
+  ranked as (
+   select row_number() over(order by average_percentage desc,completed_count desc,best_percentage desc,user_id) as rank,
+          *
+   from per_user
+  )
+  select jsonb_build_object(
+   'platform',jsonb_build_object(
+    'students',(select count(distinct user_id) from attempts),
+    'attempts',(select count(*) from attempts),
+    'published_quizzes',(select count(*) from public.quizzes where is_published)
+   ),
+   'me',coalesce((
+    select jsonb_build_object(
+     'rank',rank,'average_percentage',average_percentage,
+     'highest_percentage',best_percentage,'lowest_percentage',lowest_percentage,
+     'completed_count',completed_count,'total_score',total_score,'total_marks',total_marks
+    ) from ranked where user_id=auth.uid()
+   ),'{}'::jsonb),
+   'leaderboard',coalesce((
+    select jsonb_agg(jsonb_build_object(
+     'rank',rank,'user_id',user_id,'display_name',display_name,
+     'average_percentage',average_percentage,'completed_count',completed_count,
+     'best_percentage',best_percentage
+    ) order by rank)
+    from (select * from ranked order by rank limit 10) top_students
+   ),'[]'::jsonb),
+   'recent',coalesce((
+    select jsonb_agg(jsonb_build_object(
+     'quiz_title',quiz_title,'percentage',percentage,
+     'score',score,'total_marks',total_marks,'completed_at',completed_at
+    ) order by completed_at desc)
+    from (select * from attempts where user_id=auth.uid()
+          order by completed_at desc limit 8) recent_attempts
+   ),'[]'::jsonb)
+  )
+ );
+end;
+$$;
+
+revoke all on function public.get_quizhub_analytics() from public;
+revoke all on function public.get_quizhub_analytics() from anon;
+grant execute on function public.get_quizhub_analytics() to authenticated;
