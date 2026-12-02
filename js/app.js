@@ -132,23 +132,72 @@ async function initStudent(){
  <div id="student-dashboard-content">
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
  <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2>Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
- <section class="glass profile-panel"><div class="section-title"><div><span class="eyebrow">YOUR PROFILE</span><h2>Profile settings</h2></div><button class="btn ghost" id="toggle-profile">Edit profile</button></div>
- <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
- <section class="glass profile-panel" id="education"><div class="section-title"><div><span class="eyebrow">YOUR LEARNING PATH</span><h2>Education settings</h2></div></div>
- <p class="muted">Select your education category and grade. A/L students must also select a subject stream.</p>
- <form id="education-form" class="profile-grid">
- <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name,code:x.code})),selectedLevel?.id||"","Choose category")}</select></label>
- <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
- <label id="stream-field" class="education-conditional">Subject stream<select id="education-stream"><option value="">Choose subject stream</option></select></label>
- <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message"></span></div>
- </form></section>
+
  <section id="learning"><div class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></div>
  <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div></section>
  <section class="glass" id="history"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Quiz history</h2></div></div><div id="history-list">Loading results…</div></section>
- </div><section class="glass mobile-leaderboard-view hidden" id="mobile-leaderboard-view"></section>`;
- $("#toggle-profile").onclick=()=>$("#profile-form").classList.toggle("hidden");
+
+ </div><section class="glass mobile-leaderboard-view hidden" id="mobile-leaderboard-view"></section>
+ <div class="profile-modal-backdrop" id="profile-modal" aria-hidden="true">
+  <section class="profile-modal glass" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+   <header class="profile-modal-header"><div><span class="eyebrow">YOUR ACCOUNT</span><h2 id="profile-modal-title">Profile settings</h2><p class="muted">Manage your QuizHub profile and learning details.</p></div><button type="button" class="profile-modal-close" id="close-profile-modal" aria-label="Close">×</button></header>
+   <div class="profile-modal-body">
+    <section class="profile-avatar-editor"><div class="profile-avatar-preview" id="profile-avatar-preview"></div><div><strong id="profile-display-name">${esc(p.full_name||"Student")}</strong><span>${esc(user.email||"")}</span><label class="btn ghost avatar-upload-label" for="profile-avatar-file">Change photo</label><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>JPG, PNG or WEBP · up to 3 MB</small></div></section>
+    <section class="profile-modal-section"><span class="eyebrow">PERSONAL INFORMATION</span><form id="profile-form" class="profile-grid"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required maxlength="80"></label><label>Email address<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message" aria-live="polite"></span></div></form></section>
+    <section class="profile-modal-section" id="education"><span class="eyebrow">LEARNING PROFILE</span><h3>Education settings</h3><p class="muted">Choose your category, grade and (for A/L) subject stream.</p>
+     <form id="education-form" class="profile-grid">
+      <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name,code:x.code})),selectedLevel?.id||"","Choose category")}</select></label>
+      <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
+      <label id="stream-field" class="education-conditional">Subject stream<select id="education-stream"><option value="">Choose subject stream</option></select></label>
+      <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message" aria-live="polite"></span></div>
+     </form>
+    </section>
+    <section class="profile-modal-section"><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3><form id="profile-password-form" class="profile-grid"><label>New password<input id="profile-new-password" type="password" minlength="6" autocomplete="new-password" required></label><label>Confirm new password<input id="profile-confirm-password" type="password" minlength="6" autocomplete="new-password" required></label><div class="form-end"><button class="btn ghost">Update password</button><span id="profile-password-message" aria-live="polite"></span></div></form></section>
+   </div>
+  </section>
+ </div>`;
+
   root.addEventListener("click",e=>{if(e.target.closest("[data-open-mobile-leaderboard]")){$("#student-dashboard-content").classList.add("hidden");$("#mobile-leaderboard-view").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}if(e.target.closest("[data-close-mobile-leaderboard]")){$("#mobile-leaderboard-view").classList.add("hidden");$("#student-dashboard-content").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}});
- $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:$("#p-name").value.trim(),updated_at:new Date().toISOString()});if(error)throw error;msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
+ $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const fullName=$("#p-name").value.trim();if(!fullName)throw Error("Please enter your name.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:fullName,updated_at:new Date().toISOString()});if(error)throw error;p={...p,full_name:fullName};$("#profile-display-name").textContent=fullName;$(".welcome h1").textContent="Welcome, "+fullName+" 👋";msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
+
+ const modal=$("#profile-modal"),avatarButton=$("#profile-avatar-trigger");
+ const avatarMarkup=()=>p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="Profile avatar">':'<span aria-hidden="true">'+esc((p.full_name||user.email||"S").trim().charAt(0).toUpperCase())+'</span>';
+ const paintAvatar=()=>{const mark=avatarMarkup();$("#profile-avatar-preview").innerHTML=mark;avatarButton.innerHTML=mark;};
+ paintAvatar();
+ const openProfile=()=>{modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("profile-modal-open");};
+ const closeProfile=()=>{modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("profile-modal-open");};
+ avatarButton?.addEventListener("click",openProfile);
+ $("#close-profile-modal").onclick=closeProfile;
+ modal.addEventListener("click",e=>{if(e.target===modal)closeProfile();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))closeProfile();});
+ $("#profile-avatar-file").onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Please choose a JPG, PNG or WEBP image.");
+   if(file.size>3*1024*1024)throw Error("Please choose an image smaller than 3 MB.");
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const path=user.id+"/"+Date.now()+"."+ext;
+   const {error:uploadError}=await supabase.storage.from("quizhub-avatars").upload(path,file,{upsert:true,contentType:file.type});
+   if(uploadError)throw uploadError;
+   const {data:publicData}=supabase.storage.from("quizhub-avatars").getPublicUrl(path);
+   const avatarUrl=publicData?.publicUrl;
+   const {error:updateError}=await supabase.from("profiles").upsert({id:user.id,avatar_url:avatarUrl,updated_at:new Date().toISOString()});
+   if(updateError)throw updateError;
+   p={...p,avatar_url:avatarUrl};paintAvatar();toast("Profile photo updated.");
+  }catch(x){toast(x.message||"Could not upload profile photo.","error");}
+  finally{e.target.value="";}
+ };
+ $("#profile-password-form").onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget,b=$("button[type=submit]",form);b.disabled=true;
+  try{
+   const password=$("#profile-new-password").value;
+   if(password.length<6)throw Error("Use at least 6 characters for your new password.");
+   if(password!==$("#profile-confirm-password").value)throw Error("Passwords do not match.");
+   const {error}=await supabase.auth.updateUser({password});if(error)throw error;
+   form.reset();msg($("#profile-password-message"),"Password updated successfully.");
+  }catch(x){msg($("#profile-password-message"),x.message,true);}
+  finally{b.disabled=false;}
+ };
  const isAL=()=>$("#education-level").selectedOptions[0]?.dataset.code==="A/L";
  async function loadEducationStreams(){
   if(!isAL()){
