@@ -174,6 +174,7 @@ async function initStudent(){
    const {error}=await supabase.from("profiles").upsert({id:user.id,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent,updated_at:new Date().toISOString()});
    if(error)throw error;
    selectedSubjectId=subject.value;
+   activeSubjectViewId="";
    localStorage.setItem(subjectKey,selectedSubjectId);
    p={...p,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent};
    selectedLevel=ls.find(x=>x.id===level.value)||selectedLevel;
@@ -184,6 +185,7 @@ async function initStudent(){
   }catch(x){msg($("#education-message"),x.message,true);}
   finally{b.disabled=false;}
  };
+ let activeSubjectViewId="";
  async function loadTree(){
   const level=ls.find(x=>x.id===$("#education-level").value);
   const gradeName=$("#education-grade").selectedOptions[0]?.dataset.name||$("#education-grade").selectedOptions[0]?.textContent;
@@ -194,9 +196,10 @@ async function initStudent(){
   const subjectId=$("#education-subject").value||selectedSubjectId;
   const chosen=(ss||[]).filter(s=>!subjectId||s.id===subjectId);
   if(!chosen.length){$("#learning-tree").innerHTML='<div class="empty">No subject is available. Please select another subject above.</div>';return;}
-  let html="";
-  for(const s of chosen){
-   const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",s.id).eq("is_published",true).order("sort_order");
+  if(activeSubjectViewId){
+   const subject=chosen.find(s=>s.id===activeSubjectViewId);
+   if(!subject){activeSubjectViewId="";return loadTree();}
+   const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",subject.id).eq("is_published",true).order("sort_order");
    if(le)throw le;
    const lessonIds=(ll||[]).map(l=>l.id);
    let quizzesByLesson={};
@@ -209,10 +212,17 @@ async function initStudent(){
     const cards=(quizzesByLesson[l.id]||[]).map(q=>`<article class="student-quiz-card"><div class="student-quiz-info"><strong>${esc(q.title)}</strong><span>${q.duration_minutes} minutes</span></div><a class="btn primary small" href="quiz.html?id=${q.id}">Start quiz</a></article>`).join("");
     return `<section class="subject-lesson"><h4>${esc(l.title)}</h4>${cards?'<div class="student-quiz-grid">'+cards+'</div>':'<p class="muted no-quiz">No published quizzes in this lesson yet.</p>'}</section>`;
    }).join("");
-   html+=`<article class="glass subject-card"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(s.name)}</h3>${lessonHtml||'<p class="muted">Lessons will appear here when published.</p>'}</article>`;
+   $("#learning-tree").innerHTML=`<div class="subject-detail-view"><button type="button" class="btn ghost subject-back" data-subject-back>← All subjects</button><header class="subject-detail-heading"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(subject.name)}</h3><p>Choose a quiz to start learning.</p></header>${lessonHtml||'<div class="empty">No published lessons in this subject yet.</div>'}</div>`;
+  }else{
+   $("#learning-tree").innerHTML=chosen.map(s=>`<button type="button" class="glass subject-card subject-select-card" data-open-subject="${esc(s.id)}"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><span class="subject-card-title">${esc(s.name)}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>`).join("");
   }
-  $("#learning-tree").innerHTML=html;
  }
+ $("#learning-tree").addEventListener("click",async e=>{
+  const back=e.target.closest("[data-subject-back]");
+  const open=e.target.closest("[data-open-subject]");
+  if(back){activeSubjectViewId="";await loadTree();return;}
+  if(open){activeSubjectViewId=open.dataset.openSubject;await loadTree();}
+ });
  async function loadHistory(){const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);if(error){$("#history-list").textContent=error.message;return;}$("#history-list").innerHTML=data?.length?`<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>${data.map(a=>`<tr><td>${esc(a.quizzes?.title||"Quiz")}</td><td>${new Date(a.completed_at).toLocaleDateString()}</td><td>${a.score}/${a.total_marks}</td><td>${a.percentage}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Your completed quizzes will appear here.</div>';}
  await Promise.all([
   loadTree().catch(e=>{$("#learning-tree").innerHTML='<div class="empty">Could not load learning content: '+esc(e.message)+'</div>';}),
