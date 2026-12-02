@@ -168,11 +168,11 @@ async function initStudent(){
  }
  $("#education-level").onchange=async()=>{
   selectedStreamId="";
-  try{await loadEducationGrades();}catch(x){msg($("#education-message"),x.message,true);}
+  try{await loadEducationGrades();await loadTree();}catch(x){msg($("#education-message"),x.message,true);}
  };
  $("#education-grade").onchange=async()=>{
   selectedStreamId="";
-  try{await loadEducationStreams();}catch(x){msg($("#education-message"),x.message,true);}
+  try{await loadEducationStreams();await loadTree();}catch(x){msg($("#education-message"),x.message,true);}
  };
  $("#education-stream").onchange=async()=>{
   selectedStreamId=$("#education-stream").value;
