@@ -235,14 +235,67 @@ async function initStudent(){
 }
 
 async function initQuiz(){
- const root=$("#quiz-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
- const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
- const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
- const ids=questions.map(x=>x.id);const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
- root.innerHTML=`<section class="glass quiz-heading"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${q.duration_minutes}:00</span></section><form id="attempt-form" novalidate><div id="question-list"></div><button class="btn primary submit-quiz">Submit quiz</button></form><div id="quiz-result"></div>`;
- $("#question-list").innerHTML=questions.map((x,i)=>`<article class="glass question-card"><div class="question-meta">QUESTION ${i+1} OF ${questions.length} <span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2>${(opts||[]).filter(o=>o.question_id===x.id).map(o=>`<label class="answer-option"><input type="radio" name="${x.id}" value="${o.id}" required><span>${esc(o.option_text)}</span></label>`).join("")}</article>`).join("");
- let left=q.duration_minutes*60;const timer=setInterval(()=>{left=Math.max(0,left-1);$("#timer").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0){clearInterval(timer);$("#attempt-form").requestSubmit();}},1000);
- $("#attempt-form").onsubmit=async e=>{e.preventDefault();clearInterval(timer);const b=$(".submit-quiz");b.disabled=true;const answers={};questions.forEach(x=>{const a=$(`input[name="${x.id}"]:checked`);if(a)answers[x.id]=a.value;});try{const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers});if(error)throw error;$("#quiz-result").innerHTML=`<section class="glass result-card"><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p>Your result has been saved to your account.</p><a class="btn primary" href="student-dashboard.html">Back to dashboard</a></section>`;$("#attempt-form").classList.add("hidden");}catch(x){msg($("#quiz-result"),x.message,true);b.disabled=false;}};
+ const root=$("#quiz-app");if(!root)return;
+ try{
+  const user=await userOrLogin();if(!user)return;
+  const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
+  const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
+  const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
+  const ids=questions.map(x=>x.id);
+  const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
+  let current=0,left=Math.max(1,Number(q.duration_minutes)||1)*60,locked=false,finished=false;
+  const answers={};let score=0,totalMarks=questions.reduce((n,x)=>n+Number(x.marks||0),0);
+  root.innerHTML=`<section class="glass quiz-heading quiz-heading-modern"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}</span></section><section class="glass quiz-progress-shell"><div class="quiz-progress-top"><span id="quiz-progress-label">QUESTION 1 OF ${questions.length}</span><strong id="quiz-progress-percent">0%</strong></div><div class="quiz-progress-track"><span id="quiz-progress-bar"></span></div></section><form id="attempt-form" class="quiz-one-form" novalidate><div id="question-list"></div><div id="answer-feedback" aria-live="polite"></div><button class="btn primary submit-quiz" type="submit">Submit Answer <span aria-hidden="true">→</span></button></form><div id="quiz-result"></div>`;
+  const form=$("#attempt-form"),questionHost=$("#question-list"),feedback=$("#answer-feedback"),submit=$(".submit-quiz");
+  function renderQuestion(){
+   locked=false;feedback.innerHTML="";
+   const x=questions[current],questionOpts=(opts||[]).filter(o=>o.question_id===x.id);
+   const pct=Math.round((current/questions.length)*100);
+   $("#quiz-progress-label").textContent=`QUESTION ${current+1} OF ${questions.length}`;
+   $("#quiz-progress-percent").textContent=`${pct}%`;
+   $("#quiz-progress-bar").style.width=`${pct}%`;
+   questionHost.innerHTML=`<article class="glass question-card quiz-question-active"><div class="question-meta"><span>QUESTION ${String(current+1).padStart(2,"0")} / ${String(questions.length).padStart(2,"0")}</span><span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2><div class="quiz-answer-list">${questionOpts.map((o,i)=>`<label class="answer-option quiz-answer-option"><input type="radio" name="answer" value="${o.id}"><span class="answer-letter">${String.fromCharCode(65+i)}</span><span class="answer-copy">${esc(o.option_text)}</span></label>`).join("")}</div></article>`;
+   submit.disabled=false;submit.innerHTML='Submit Answer <span aria-hidden="true">→</span>';
+  }
+  async function finishQuiz(){
+   if(finished)return;finished=true;clearInterval(timer);
+   submit.disabled=true;submit.textContent="Saving your result…";
+   try{
+    const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers});if(error)throw error;
+    $("#quiz-progress-label").textContent="QUIZ COMPLETED";$("#quiz-progress-percent").textContent="100%";$("#quiz-progress-bar").style.width="100%";
+    form.classList.add("hidden");
+    $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><a class="btn primary" href="student-dashboard.html">Back to dashboard</a></section>`;
+   }catch(err){finished=false;submit.disabled=false;submit.textContent="Try saving again";msg($("#quiz-result"),err.message,true);}
+  }
+  renderQuestion();
+  const timer=setInterval(()=>{left=Math.max(0,left-1);const t=$("#timer");if(t)t.textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0)finishQuiz();},1000);
+  form.onsubmit=async e=>{
+   e.preventDefault();if(locked||finished)return;
+   const chosen=$('input[name="answer"]:checked',form);if(!chosen){feedback.innerHTML='<div class="quiz-feedback quiz-feedback-warn">Please select an answer first.</div>';return;}
+   locked=true;submit.disabled=true;submit.textContent="Checking answer…";
+   const question=questions[current],selectedId=chosen.value;answers[question.id]=selectedId;
+   try{
+    const {data,error}=await supabase.rpc("check_quiz_answer",{p_quiz_id:id,p_question_id:question.id,p_option_id:selectedId});if(error)throw error;
+    if(data.is_correct)score+=Number(question.marks||0);
+    $$(".quiz-answer-option",questionHost).forEach(label=>{
+     const input=$("input",label);input.disabled=true;
+     if(input.value===data.correct_option_id)label.classList.add("answer-correct");
+     else if(input.checked)label.classList.add("answer-incorrect");
+    });
+    feedback.innerHTML=data.is_correct
+     ?`<div class="quiz-feedback quiz-feedback-correct"><span class="feedback-symbol">✓</span><div><strong>Correct answer!</strong><p>Well done. Keep it up!</p></div></div>`
+     :`<div class="quiz-feedback quiz-feedback-wrong"><span class="feedback-symbol">✕</span><div><strong>Not quite right</strong><p>Correct answer: <b>${esc(data.correct_option_text||"")}</b></p>${data.explanation?`<p class="quiz-explanation">${esc(data.explanation)}</p>`:""}</div></div>`;
+    submit.textContent=current===questions.length-1?"Finishing quiz…":"Next question loading…";
+    $("#quiz-progress-bar").style.width=`${Math.round(((current+1)/questions.length)*100)}%`;
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    if(finished)return;
+    current++;
+    if(current>=questions.length){await finishQuiz();return;}
+    questionHost.classList.add("quiz-question-exit");
+    await new Promise(resolve=>setTimeout(resolve,180));
+    renderQuestion();questionHost.classList.remove("quiz-question-exit");
+   }catch(err){locked=false;submit.disabled=false;submit.textContent="Submit Answer";msg(feedback,err.message,true);}
+  };
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
 async function initAdmin(){
