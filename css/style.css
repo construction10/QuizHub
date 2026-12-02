@@ -483,7 +483,7 @@ body.profile-modal-open{overflow:hidden}
 }
 
 /* Keep the theme switch immediately beside the student profile avatar. */
-.top-actions .account-actions { display:flex; align-items:center; gap:9px; }
+.top-actions .account-actions { display:flex; flex-direction:row; align-items:center; gap:9px; }
 .theme-toggle-near-profile { order:0; }
 #profile-avatar-trigger { order:1; }
 @media(max-width:760px) { .top-actions .account-actions { gap:7px; } .theme-toggle-near-profile { min-width:40px; } }
