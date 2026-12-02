@@ -161,3 +161,20 @@
     font-size: 12px !important;
   }
 }
+
+
+/* Slightly larger QuizHub branding and profile avatar on phones. */
+@media screen and (max-width:760px) {
+  body .topbar .brand {
+    font-size: 35px !important;
+    line-height: 1.12 !important;
+  }
+  body .top-actions .profile-avatar-trigger {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 18px !important;
+  }
+}
+@media screen and (max-width:420px) {
+  body .topbar .brand { font-size: 34px !important; }
+}
