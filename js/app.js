@@ -6,7 +6,7 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 const msg = (el,t,bad=false)=>{if(el){el.textContent=t;el.className="notice "+(bad?"error":"success");}};
 async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
-$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
+$$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
 
 const dashboardNav=$$(".topbar nav a[href^='#']");
 function updateDashboardNav(){
