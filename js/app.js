@@ -233,7 +233,7 @@ async function quizTab(){
  $$("[data-pub-quiz]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("quizzes").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubQuiz);if(error)alert(error.message);else quizTab();});
  $$("[data-open-quiz]").forEach(b=>b.onclick=()=>questionEditor(b.dataset.openQuiz));
  $$("[data-edit-quiz]").forEach(b=>b.onclick=async()=>{const q=(quizzes||[]).find(x=>x.id===b.dataset.editQuiz);if(!q)return;const title=prompt("Quiz title:",q.title);if(title===null)return;const duration=prompt("Time limit in minutes:",q.duration_minutes);if(duration===null)return;const n=Number(duration);if(!title.trim()||!Number.isInteger(n)||n<1||n>300)return alert("Enter a valid title and duration (1–300 minutes).");const {error}=await supabase.from("quizzes").update({title:title.trim(),duration_minutes:n}).eq("id",q.id);if(error)alert(error.message);else quizTab();});
- $$("[data-delete-quiz]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this quiz and its questions? This cannot be undone."))return;const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);if(error)alert(error.message);else quizTab();});
+ $$("[data-delete-quiz]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this quiz, its questions, and all student attempts/results? This cannot be undone."))return;const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);if(error)alert(error.message);else quizTab();});
 }
 async function questionEditor(id){
  const box=$("#question-editor");const {data:q}=await supabase.from("quizzes").select("title").eq("id",id).single();const {data:questions}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
