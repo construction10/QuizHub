@@ -1,0 +1,60 @@
+/* QuizHub Dark Mode — opt-in theme, applied after the light/mobile palettes. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] body {
+  color: #e7ecf8 !important;
+  background: radial-gradient(ellipse at 12% 8%,#1b2948 0,transparent 38%),radial-gradient(ellipse at 88% 12%,#292044 0,transparent 34%),linear-gradient(135deg,#101827,#141d2d 55%,#19182b) !important;
+  background-color: #101827 !important;
+}
+html[data-theme="dark"] :is(.glass,.welcome,.profile-panel,.analytics-intro,.analytics-panel,.analytics-stat,.subject-card,.student-quiz-card,.subject-select-card,.subject-detail-heading,.subject-detail-view .subject-lesson,.quiz-heading,.quiz-progress-shell,.quiz-question-active,.quiz-final-result,.question-card,#history,.table-wrap,.mobile-leaderboard-view,.admin-content,.admin-nav,.auth-shell,.result-card,.profile-modal,.ui-dialog) {
+  color: #e7ecf8 !important;
+  background: #1b2638 !important;
+  background-color: #1b2638 !important;
+  border-color: #334158 !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,.22) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] :is(.topbar,.profile-modal-header,.profile-modal-body) {
+  color: #e7ecf8 !important;
+  background: #151f30 !important;
+  background-color: #151f30 !important;
+  border-color: #334158 !important;
+}
+html[data-theme="dark"] :is(h1,h2,h3,h4,h5,strong,b,.brand,.profile-modal-header h2,.profile-modal-section h3,.profile-avatar-editor strong,.subject-card-title,.analytics-panel h3,.analytics-section-title h3) { color: #f0f4ff !important; }
+html[data-theme="dark"] :is(p,.muted,small,.profile-avatar-editor span,.profile-avatar-editor small,.lesson-row small,.quiz-row small,.analytics-stat span,.analytics-stat small,.admin-mark) { color: #aab7cc !important; }
+html[data-theme="dark"] :is(label,.topbar nav a,.admin-nav button,.question-meta,.manage-item) { color: #c2cde0 !important; }
+html[data-theme="dark"] a { color: #a8b7ff; }
+html[data-theme="dark"] .topbar nav a.active { color: #fff !important; background: linear-gradient(120deg,#5369e8,#8973e8) !important; }
+html[data-theme="dark"] :is(input,select,textarea,.ui-dialog-input) {
+  color: #edf2ff !important;
+  background: #111b2b !important;
+  border-color: #3a4962 !important;
+  color-scheme: dark !important;
+}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder { color: #8795ad !important; }
+html[data-theme="dark"] :is(.ghost,.profile-modal-close) { color: #d5def0 !important; background: #26344a !important; border-color: #3a4962 !important; }
+html[data-theme="dark"] :is(.chip,.timer,.analytics-rank-chip) { color: #c7d0ff !important; background: #29365a !important; }
+html[data-theme="dark"] :is(.quiz-list,.analytics-mini-stats span,.analytics-bar-track,.profile-avatar-editor,.subject-detail-heading) { background: #202d42 !important; }
+html[data-theme="dark"] :is(.answer-option,.quiz-answer-option,.student-quiz-card) { color: #dce5f6 !important; background: #202d42 !important; border-color: #3a4962 !important; }
+html[data-theme="dark"] .quiz-answer-option:has(input:checked) { background: #2b3960 !important; }
+html[data-theme="dark"] :is(.quiz-answer-option.answer-correct,.answer-option.answer-correct) { color: #a9e8c8 !important; background: #183b32 !important; }
+html[data-theme="dark"] :is(.quiz-answer-option.answer-incorrect,.answer-option.answer-incorrect) { color: #ffc0c6 !important; background: #452630 !important; }
+html[data-theme="dark"] :is(table th,.leaderboard-table th) { color: #c4cee0 !important; background: #202d42 !important; }
+html[data-theme="dark"] :is(table td,.leaderboard-table td) { color: #d7e0f0 !important; border-color: #334158 !important; }
+html[data-theme="dark"] .leaderboard-you { background: #29365a !important; }
+html[data-theme="dark"] :is(.profile-modal-section,.profile-modal-header,.profile-modal-body,.lesson-row,.quiz-row,.manage-item,.quiz-admin-item) { border-color: #334158 !important; }
+html[data-theme="dark"] #profile-modal .profile-modal { color: #e7ecf8 !important; background: #1b2638 !important; border-color: #334158 !important; }
+html[data-theme="dark"] #profile-modal :is(.profile-modal-header,.profile-modal-body,.profile-modal-section) { color: #e7ecf8 !important; background: #1b2638 !important; }
+html[data-theme="dark"] #profile-modal :is(h2,h3,strong,label,p,span) { color: inherit !important; }
+html[data-theme="dark"] .profile-modal-close { background: #26344a !important; color: #e7ecf8 !important; }
+html[data-theme="dark"] .profile-modal-backdrop { background: rgba(2,7,16,.72) !important; }
+html[data-theme="dark"] .notice.success { color: #a9e8c8 !important; background: #183b32 !important; }
+html[data-theme="dark"] .notice.error { color: #ffc0c6 !important; background: #452630 !important; }
+.theme-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; padding:8px 12px; border:1px solid rgba(135,153,190,.35); border-radius:11px; background:rgba(255,255,255,.68); color:#445477; font:700 12px 'DM Sans',Arial,sans-serif; cursor:pointer; white-space:nowrap; }
+.theme-toggle:hover { border-color:#8998ef; }
+html[data-theme="dark"] .theme-toggle { color:#e6edff !important; background:#26344a !important; border-color:#40516e !important; }
+.auth-page .theme-toggle { position:fixed; top:18px; right:18px; z-index:20; }
+@media(max-width:760px) {
+  .theme-toggle { min-height:38px; padding:8px 10px; font-size:11px; }
+  .auth-page .theme-toggle { top:12px; right:12px; }
+}
