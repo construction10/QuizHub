@@ -320,3 +320,60 @@ grant execute on function public.is_quizhub_admin() to authenticated;
 -- insert into public.user_roles(user_id,role)
 -- select id,'admin' from auth.users where email='YOUR_EMAIL_HERE'
 -- on conflict(user_id) do update set role='admin';
+
+
+-- Secure per-question feedback for the one-question-at-a-time student quiz flow.
+-- Correct answers are returned only after an authenticated student submits that question.
+create or replace function public.check_quiz_answer(
+ p_quiz_id uuid,
+ p_question_id uuid,
+ p_option_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path=public
+as $$
+declare
+ v_correct_option uuid;
+ v_correct_text text;
+ v_is_correct boolean;
+ v_explanation text;
+ v_marks numeric;
+begin
+ if auth.uid() is null then raise exception 'Please sign in.'; end if;
+ if not exists(
+  select 1 from public.quizzes q
+  join public.lessons l on l.id=q.lesson_id
+  join public.subjects s on s.id=l.subject_id
+  join public.grades g on g.id=s.grade_id
+  join public.profiles p on p.id=auth.uid()
+  join public.education_levels el on el.id=g.level_id
+  where q.id=p_quiz_id and q.is_published and l.is_published
+   and s.is_active and g.is_active and el.is_active
+   and p.education_level=el.code and p.grade=g.name
+   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+ ) then
+  raise exception 'This quiz is not available for your selected education profile.';
+ end if;
+ select o.id,o.option_text,q.explanation,q.marks
+ into v_correct_option,v_correct_text,v_explanation,v_marks
+ from public.questions q
+ join public.options o on o.question_id=q.id and o.is_correct
+ where q.id=p_question_id and q.quiz_id=p_quiz_id
+ order by o.sort_order limit 1;
+ if v_correct_option is null then raise exception 'Correct answer is not configured for this question.'; end if;
+ if not exists(select 1 from public.options where id=p_option_id and question_id=p_question_id) then
+  raise exception 'Please select a valid answer.';
+ end if;
+ select (id=v_correct_option) into v_is_correct from public.options where id=p_option_id;
+ return jsonb_build_object(
+  'is_correct',coalesce(v_is_correct,false),
+  'correct_option_id',v_correct_option,
+  'correct_option_text',v_correct_text,
+  'explanation',v_explanation,
+  'marks_awarded',case when coalesce(v_is_correct,false) then v_marks else 0 end
+ );
+end;
+$$;
+revoke all on function public.check_quiz_answer(uuid,uuid,uuid) from public, anon;
+grant execute on function public.check_quiz_answer(uuid,uuid,uuid) to authenticated;
