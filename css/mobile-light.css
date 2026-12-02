@@ -279,3 +279,21 @@
  body .history-summary-card strong{font-size:17px}
  body .history-chart-panel{padding-left:7px;padding-right:7px}
 }
+
+
+/* Final mobile sizing for refreshed quiz-history chart */
+@media screen and (max-width:760px){
+ body .history-analysis{gap:11px}
+ body .history-analysis-top{gap:7px}
+ body .history-chart{height:137px;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:10px 0 0}
+ body .history-chart-column{height:120px;grid-template-rows:15px minmax(0,1fr) 15px;gap:3px}
+ body .history-chart-track{height:100%;width:min(78%,25px)}
+ body .history-chart-value{font-size:8px}
+ body .history-chart-column small{font-size:7px}
+ body .history-chart-empty{padding:17px 9px;font-size:10px}
+}
+@media screen and (max-width:380px){
+ body .history-chart{gap:2px}
+ body .history-chart-column small{font-size:6px}
+ body .history-chart-track{width:min(78%,20px)}
+}
