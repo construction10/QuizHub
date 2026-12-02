@@ -1,33 +1,54 @@
-QUIZHUB – SUPABASE CONNECTION UPDATE
+# QuizHub — Dynamic learning platform
 
-Included:
-- Supabase browser client configured with the Project URL and Publishable Key you supplied.
-- Student email/password sign-up and sign-in using Supabase Auth.
-- Password reset request using Supabase Auth.
-- Student profile loading and updates in public.profiles.
-- Row Level Security policies so each student can access only their own profile.
-- Logout and a basic signed-in check for the student quiz page.
+This build upgrades the existing QuizHub frontend while keeping its Supabase project URL and browser-safe publishable key.
 
-IMPORTANT FIRST STEP:
-1. Open Supabase Dashboard for your QuizHub project.
-2. Go to SQL Editor > New query.
-3. Open SUPABASE_SETUP.sql in this ZIP, copy all its contents into SQL Editor, and Run it.
-4. In Supabase Authentication > URL Configuration, set Site URL to your deployed website URL.
-   Add the deployed website URL and your local development URL to Redirect URLs if used.
-5. In Authentication > Providers, make sure Email is enabled.
-6. If email confirmation is enabled, users must confirm their email before signing in.
-   Configure SMTP for reliable production email delivery.
+## Learning hierarchy
 
-SECURITY:
-- The Publishable Key is intended for browser use. No service_role/secret key is included.
-- Do not disable RLS.
-- The admin dashboard is still a visual prototype and is NOT protected or connected.
-  Do not expose real student data or use it as an admin portal until server-controlled
-  admin authorization is implemented.
-- The quiz questions, quiz cards, scores, and result history are still sample/demo content.
-- The existing feedback table is not connected yet; its RLS is enabled with no policies,
-  so client access remains blocked until a secure feedback workflow is added.
+`Education category (O/L or A/L) → Grade → Subject → Lesson → Quiz → Questions`
 
-RUN:
-Serve the extracted QuizHub_Combined folder using a static web server (not by opening
-the HTML file directly from file://), because the JavaScript uses ES modules.
+- O/L and A/L categories are seeded by the SQL migration.
+- Admins can add any number of grades and subjects.
+- Admins can create lessons, quizzes, questions and four-option MCQs.
+- Lessons and quizzes are drafts until published.
+- Students see only published content matching their saved education category and grade.
+- Quiz marking is performed by a Supabase RPC; correct-answer flags are not sent to the student quiz UI.
+- Student quiz history is stored separately from the editable profile.
+
+## Before deploying
+
+1. Make a backup of your current Supabase project (at least export the current SQL/schema).
+2. In Supabase Dashboard → SQL Editor, run `SUPABASE_SETUP.sql`.
+3. In Supabase → Authentication → URL Configuration, keep your existing Site URL and add:
+   `https://construction10.github.io/QuizHub/`
+   as an allowed Redirect URL. Do not replace your existing settings if they already work.
+4. Upload the contents of this folder to the existing GitHub repository's `main` branch (keep the `css` and `js` folders).
+5. Open `https://construction10.github.io/QuizHub/` and sign in with your existing student account.
+
+## Give your account Admin access
+
+First create/sign in to the account you want to use as administrator. In Supabase → Authentication → Users, copy that account's User UID. Then run this in SQL Editor, replacing the placeholder:
+
+```sql
+insert into public.user_roles(user_id, role)
+values ('PASTE-ADMIN-USER-UID-HERE', 'admin')
+on conflict (user_id) do update set role = 'admin';
+```
+
+The admin role cannot be assigned from the public website. Only a project owner with SQL access should promote an administrator. Admin page:
+`https://construction10.github.io/QuizHub/admin-dashboard.html`
+
+## Important security notes
+
+- `js/supabase.js` contains the existing Supabase URL and publishable key. A publishable key is intended for browser use.
+- Never put a Supabase `service_role` or secret key in frontend JavaScript.
+- RLS is enabled for the new tables. Admin content writes require a row in `user_roles` with role `admin`.
+- Students can read their own profile and results. Quiz correctness is checked by `submit_quiz_attempt` on the database.
+- Test the administrator and a separate student account before announcing the site publicly.
+
+## Existing data
+
+The migration preserves existing profiles and removes the old fixed-grade constraint. Existing sample quiz cards/results in the old frontend are replaced with database-driven content. Old demo rows are not converted automatically into the new hierarchy.
+
+## Current scope
+
+This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request is included. Email-change confirmation UX, profile-picture storage, rich question media, question editing, and detailed analytics are not part of this first migration.

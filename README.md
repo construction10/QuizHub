@@ -1,24 +1,54 @@
-# QuizHub – Combined Frontend Starter
+# QuizHub — Dynamic learning platform
 
-This ZIP combines the original Quiz Web App frontend with the O/L and A/L grade-selection feature.
+This build upgrades the existing QuizHub frontend while keeping its Supabase project URL and browser-safe publishable key.
 
-## Pages
-- `index.html` – student login demo
-- `signup.html` – registration demo with O/L/A/L and grade selection
-- `forgot-password.html` – password reset UI demo
-- `student-dashboard.html` – dashboard with editable Education Profile
-- `quiz.html` – sample quiz page
-- `admin-dashboard.html` – admin dashboard prototype
-- `grade_selection_demo_original/` – original grade-selection demo retained for reference
+## Learning hierarchy
 
-## Grade rules
-- O/L: Grades 6, 7, 8, 9, 10
-- A/L: Grades 12, 13
+`Education category (O/L or A/L) → Grade → Subject → Lesson → Quiz → Questions`
 
-The selected profile is saved in browser localStorage for this frontend demonstration. Students can change level/grade from the dashboard; the dashboard header updates, and existing result rows are left intact.
+- O/L and A/L categories are seeded by the SQL migration.
+- Admins can add any number of grades and subjects.
+- Admins can create lessons, quizzes, questions and four-option MCQs.
+- Lessons and quizzes are drafts until published.
+- Students see only published content matching their saved education category and grade.
+- Quiz marking is performed by a Supabase RPC; correct-answer flags are not sent to the student quiz UI.
+- Student quiz history is stored separately from the editable profile.
 
-## Important limitations
-This is still a frontend prototype. Supabase Auth, database persistence, real quiz filtering, admin authorization, and real result storage are NOT connected. Browser localStorage is only a demo and is not a secure multi-user database. Before publishing, connect Supabase Auth and tables, enable Row Level Security (RLS), and never expose a service-role key in frontend code.
+## Before deploying
 
-## Run
-Extract the ZIP and open `quiz_web_app_frontend/index.html` in a browser. For the full experience, serve the folder with a local static web server.
+1. Make a backup of your current Supabase project (at least export the current SQL/schema).
+2. In Supabase Dashboard → SQL Editor, run `SUPABASE_SETUP.sql`.
+3. In Supabase → Authentication → URL Configuration, keep your existing Site URL and add:
+   `https://construction10.github.io/QuizHub/`
+   as an allowed Redirect URL. Do not replace your existing settings if they already work.
+4. Upload the contents of this folder to the existing GitHub repository's `main` branch (keep the `css` and `js` folders).
+5. Open `https://construction10.github.io/QuizHub/` and sign in with your existing student account.
+
+## Give your account Admin access
+
+First create/sign in to the account you want to use as administrator. In Supabase → Authentication → Users, copy that account's User UID. Then run this in SQL Editor, replacing the placeholder:
+
+```sql
+insert into public.user_roles(user_id, role)
+values ('PASTE-ADMIN-USER-UID-HERE', 'admin')
+on conflict (user_id) do update set role = 'admin';
+```
+
+The admin role cannot be assigned from the public website. Only a project owner with SQL access should promote an administrator. Admin page:
+`https://construction10.github.io/QuizHub/admin-dashboard.html`
+
+## Important security notes
+
+- `js/supabase.js` contains the existing Supabase URL and publishable key. A publishable key is intended for browser use.
+- Never put a Supabase `service_role` or secret key in frontend JavaScript.
+- RLS is enabled for the new tables. Admin content writes require a row in `user_roles` with role `admin`.
+- Students can read their own profile and results. Quiz correctness is checked by `submit_quiz_attempt` on the database.
+- Test the administrator and a separate student account before announcing the site publicly.
+
+## Existing data
+
+The migration preserves existing profiles and removes the old fixed-grade constraint. Existing sample quiz cards/results in the old frontend are replaced with database-driven content. Old demo rows are not converted automatically into the new hierarchy.
+
+## Current scope
+
+This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request is included. Email-change confirmation UX, profile-picture storage, rich question media, question editing, and detailed analytics are not part of this first migration.

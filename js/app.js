@@ -1,209 +1,105 @@
+
 import { supabase } from "./supabase.js";
-
-const GRADES = { "O/L": ["6", "7", "8", "9", "10"], "A/L": ["12", "13"] };
-
-function showMessage(element, message, isError = false) {
-  if (!element) return;
-  element.textContent = message;
-  element.style.color = isError ? "#b42318" : "#147b52";
+const $ = (s,root=document)=>root.querySelector(s);
+const $$ = (s,root=document)=>[...root.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const msg = (el,t,bad=false)=>{if(el){el.textContent=t;el.className="notice "+(bad?"error":"success");}};
+async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
+async function isAdmin(){const {data,error}=await supabase.from("user_roles").select("role").maybeSingle();return !error&&data?.role==="admin";}
+async function logout(){await supabase.auth.signOut();location.href="index.html";}
+$$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
+async function profile(user){const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;return data||{full_name:user.user_metadata?.full_name||"",education_level:user.user_metadata?.education_level||"O/L",grade:user.user_metadata?.grade||""};}
+async function levels(){const {data,error}=await supabase.from("education_levels").select("*").eq("is_active",true).order("code");if(error)throw error;return data||[];}
+async function grades(levelId){const {data,error}=await supabase.from("grades").select("*").eq("level_id",levelId).eq("is_active",true).order("sort_order").order("name");if(error)throw error;return data||[];}
+function options(items,selected="",placeholder="Choose…"){return `<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}" data-name="${esc(x.name||x.title||x.code)}" data-code="${esc(x.code||"")}" ${x.id===selected?"selected":""}>${esc(x.name||x.title||x.code)}</option>`).join("");}
+async function initAuth(){
+ const form=$("#login-form"); if(form)form.addEventListener("submit",async e=>{e.preventDefault();const b=$("button[type=submit]",form);b.disabled=true;try{const {error}=await supabase.auth.signInWithPassword({email:$("#login-email").value.trim(),password:$("#login-password").value});if(error)throw error;location.href="student-dashboard.html"}catch(x){msg($("#auth-message"),x.message,true)}finally{b.disabled=false}});
+ const sf=$("#signup-form");if(sf){const lv=$("#signup-level"),gr=$("#signup-grade");try{const ls=await levels();lv.innerHTML='<option value="">Choose level</option>'+ls.map(x=>`<option value="${x.id}" data-code="${x.code}">${esc(x.code)} — ${esc(x.name)}</option>`).join("");}catch(e){msg($("#signup-message"),e.message,true)}
+ lv.addEventListener("change",async()=>{const gs=await grades(lv.value);gr.innerHTML=options(gs);gr.disabled=!gs.length;});
+ sf.addEventListener("submit",async e=>{e.preventDefault();const b=$("button[type=submit]",sf);b.disabled=true;try{if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");const {data,error}=await supabase.auth.signUp({email:$("#signup-email").value.trim(),password:$("#signup-password").value,options:{data:{full_name:$("#signup-name").value.trim(),education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});if(error)throw error;
+ if(data.user){const {error:pe}=await supabase.from("profiles").upsert({id:data.user.id,full_name:$("#signup-name").value.trim(),education_level:lv.selectedOptions[0]?.dataset?.code,grade:gr.selectedOptions[0]?.dataset?.name,updated_at:new Date().toISOString()});if(pe)console.warn(pe.message);}
+ msg($("#signup-message"),data.session?"Account created. Redirecting…":"Account created. Check your email, then sign in.");if(data.session)setTimeout(()=>location.href="student-dashboard.html",700);
+ }catch(x){msg($("#signup-message"),x.message,true)}finally{b.disabled=false}});
+ }
+ const rf=$("#reset-form");if(rf)rf.addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await supabase.auth.resetPasswordForEmail($("#reset-email").value.trim(),{redirectTo:location.origin+location.pathname.replace(/[^/]*$/,"")+"index.html"});if(error)throw error;msg($("#reset-message"),"If the account exists, a reset email has been sent.");}catch(x){msg($("#reset-message"),x.message,true)}});
 }
-function fillGrades(select, level, selected = "") {
-  if (!select) return;
-  select.innerHTML = '<option value="">Choose grade</option>';
-  (GRADES[level] || []).forEach(grade => {
-    const option = document.createElement("option");
-    option.value = grade;
-    option.textContent = `Grade ${grade}`;
-    select.appendChild(option);
-  });
-  if (selected && (GRADES[level] || []).includes(String(selected))) select.value = String(selected);
+async function initStudent(){
+ const root=$("#student-app");if(!root)return;
+ try{
+ const user=await userOrLogin();if(!user)return;
+ const p=await profile(user), ls=await levels();
+ const lv=ls.find(x=>x.code===p.education_level)||ls[0];let gs=await grades(lv?.id);
+ root.innerHTML=`
+ <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass profile-panel"><div class="section-title"><div><span class="eyebrow">YOUR PROFILE</span><h2>Learning profile</h2></div><button class="btn ghost" id="toggle-profile">Edit profile</button></div>
+ <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><label>Education category<select id="p-level">${ls.map(x=>`<option value="${x.id}" data-code="${x.code}" ${x.id===lv?.id?"selected":""}>${esc(x.code)} — ${esc(x.name)}</option>`).join("")}</select></label><label>Grade<select id="p-grade">${options(gs,gs.find(x=>x.name===p.grade)?.id)}</select></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
+ <section class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></section>
+ <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div>
+ <section class="glass"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Quiz history</h2></div></div><div id="history-list">Loading results…</div></section>`;
+ $("#toggle-profile").onclick=()=>$("#profile-form").classList.toggle("hidden");
+ async function refreshGrades(){const id=$("#p-level").value;const arr=await grades(id);$("#p-grade").innerHTML=options(arr);return arr;}
+ $("#p-level").onchange=refreshGrades;
+ $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const code=$("#p-level").selectedOptions[0].dataset.code, gradeName=$("#p-grade").selectedOptions[0]?.dataset.name;if(!gradeName)throw Error("Choose a grade.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:$("#p-name").value.trim(),education_level:code,grade:gradeName,updated_at:new Date().toISOString()});if(error)throw error;msg($("#profile-message"),"Saved. Your previous quiz history is unchanged.");setTimeout(()=>location.reload(),700);}catch(x){msg($("#profile-message"),x.message,true)}};
+ async function loadTree(){const code=p.education_level||lv?.code;const level=ls.find(x=>x.code===code);if(!level){$("#learning-tree").innerHTML='<div class="empty">Please select your education category in your profile.</div>';return;}
+ const {data:g,error}=await supabase.from("grades").select("*").eq("level_id",level.id).eq("name",p.grade).eq("is_active",true).maybeSingle();if(error)throw error;if(!g){$("#learning-tree").innerHTML='<div class="empty">No grade content has been added yet. Please check your profile.</div>';return;}
+ const {data:ss,error:se}=await supabase.from("subjects").select("*").eq("grade_id",g.id).eq("is_active",true).order("sort_order");if(se)throw se;
+ if(!ss?.length){$("#learning-tree").innerHTML='<div class="empty">No subjects published for this grade yet.</div>';return;}
+ let html="";for(const s of ss){const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",s.id).eq("is_published",true).order("sort_order");if(le)throw le;
+ html+=`<article class="glass subject-card"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(s.name)}</h3>${ll?.length?ll.map(l=>`<div class="lesson-row"><div><strong>${esc(l.title)}</strong><small>${esc(l.description||"Lesson practice")}</small></div><button class="btn small ghost" data-lesson="${l.id}">View quizzes</button></div>`).join(""):'<p class="muted">Lessons will appear here when published.</p>'}</article>`;}
+ $("#learning-tree").innerHTML=html;
+ $$("[data-lesson]").forEach(b=>b.onclick=()=>showQuizzes(b.dataset.lesson));
+ }
+ async function showQuizzes(lessonId){const {data,error}=await supabase.from("quizzes").select("*").eq("lesson_id",lessonId).eq("is_published",true);if(error)return;const lesson=$(`[data-lesson="${lessonId}"]`).closest(".subject-card");let panel=lesson.querySelector(".quiz-list");if(!panel){panel=document.createElement("div");panel.className="quiz-list";lesson.append(panel);}panel.innerHTML=(data||[]).map(q=>`<div class="quiz-row"><div><b>${esc(q.title)}</b><small>${q.duration_minutes} minutes</small></div><a class="btn primary small" href="quiz.html?id=${q.id}">Start quiz</a></div>`).join("")||'<p class="muted">No published quizzes in this lesson yet.</p>';}
+ async function loadHistory(){const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);if(error){$("#history-list").textContent=error.message;return;}$("#history-list").innerHTML=data?.length?`<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>${data.map(a=>`<tr><td>${esc(a.quizzes?.title||"Quiz")}</td><td>${new Date(a.completed_at).toLocaleDateString()}</td><td>${a.score}/${a.total_marks}</td><td>${a.percentage}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Your completed quizzes will appear here.</div>';}
+ await loadTree();await loadHistory();
+ }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
-async function requireStudent() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    window.location.href = "index.html";
-    return null;
-  }
-  return user;
+async function initQuiz(){
+ const root=$("#quiz-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
+ const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
+ const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
+ const ids=questions.map(x=>x.id);const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
+ root.innerHTML=`<section class="glass quiz-heading"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${q.duration_minutes}:00</span></section><form id="attempt-form"><div id="question-list"></div><button class="btn primary submit-quiz">Submit quiz</button></form><div id="quiz-result"></div>`;
+ $("#question-list").innerHTML=questions.map((x,i)=>`<article class="glass question-card"><div class="question-meta">QUESTION ${i+1} OF ${questions.length} <span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2>${(opts||[]).filter(o=>o.question_id===x.id).map(o=>`<label class="answer-option"><input type="radio" name="${x.id}" value="${o.id}" required><span>${esc(o.option_text)}</span></label>`).join("")}</article>`).join("");
+ let left=q.duration_minutes*60;const timer=setInterval(()=>{left=Math.max(0,left-1);$("#timer").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0){clearInterval(timer);$("#attempt-form").requestSubmit();}},1000);
+ $("#attempt-form").onsubmit=async e=>{e.preventDefault();clearInterval(timer);const b=$(".submit-quiz");b.disabled=true;const answers={};questions.forEach(x=>{const a=$(`input[name="${x.id}"]:checked`);if(a)answers[x.id]=a.value;});try{const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers});if(error)throw error;$("#quiz-result").innerHTML=`<section class="glass result-card"><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p>Your result has been saved to your account.</p><a class="btn primary" href="student-dashboard.html">Back to dashboard</a></section>`;$("#attempt-form").classList.add("hidden");}catch(x){msg($("#quiz-result"),x.message,true);b.disabled=false;}};
+ }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
-
-// Sign-up grade selector
-const signupLevel = document.getElementById("signup-level");
-const signupGrade = document.getElementById("signup-grade");
-if (signupLevel && signupGrade) {
-  signupLevel.addEventListener("change", () => {
-    fillGrades(signupGrade, signupLevel.value);
-    signupGrade.disabled = !signupLevel.value;
-  });
+async function initAdmin(){
+ const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re||role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
+ root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
+ <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button></aside>
+ <section class="glass admin-content" id="admin-content"></section></div>`;
+ $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();});
+ await structureTab();
+ }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
-
-// Student registration
-const signupForm = document.getElementById("signup-form");
-if (signupForm) signupForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = signupForm.querySelector('button[type="submit"]');
-  const password = document.getElementById("signup-password").value;
-  const confirm = document.getElementById("signup-confirm").value;
-  const level = signupLevel.value;
-  const grade = signupGrade.value;
-  if (password !== confirm) return alert("Passwords do not match.");
-  if (!level || !grade) return alert("Please select your education level and grade.");
-  button.disabled = true;
-  button.textContent = "Creating account…";
-  try {
-    const name = document.getElementById("signup-name").value.trim();
-    const email = document.getElementById("signup-email").value.trim();
-    const { data, error } = await supabase.auth.signUp({
-      email, password,
-      options: { data: { full_name: name, education_level: level, grade } }
-    });
-    if (error) throw error;
-    if (data.session) {
-      window.location.href = "student-dashboard.html";
-    } else {
-      alert("Account created. Please check your email to confirm your account, then sign in.");
-      window.location.href = "index.html";
-    }
-  } catch (error) {
-    alert(error.message || "Could not create account.");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Create account";
-  }
-});
-
-// Student sign in
-const loginForm = document.getElementById("login-form");
-if (loginForm) loginForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = loginForm.querySelector('button[type="submit"]');
-  const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
-  button.disabled = true;
-  button.textContent = "Signing in…";
-  try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    window.location.href = "student-dashboard.html";
-  } catch (error) {
-    alert(error.message || "Sign in failed.");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Sign in";
-  }
-});
-
-// Password reset
-const resetForm = document.getElementById("reset-form");
-if (resetForm) resetForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const email = document.getElementById("reset-email").value.trim();
-  const button = resetForm.querySelector('button[type="submit"]');
-  button.disabled = true;
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}index.html`
-    });
-    if (error) throw error;
-    alert("If this email belongs to an account, a password reset email will be sent. Check your inbox.");
-  } catch (error) {
-    alert(error.message || "Could not send reset email.");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// Student dashboard profile: load and save in Supabase
-const profileForm = document.getElementById("profile-form");
-if (profileForm) {
-  (async () => {
-    const user = await requireStudent();
-    if (!user) return;
-    const level = document.getElementById("profile-level");
-    const grade = document.getElementById("profile-grade");
-    const feedback = document.getElementById("profile-feedback");
-    const pill = document.getElementById("student-level-pill");
-    const welcome = document.querySelector(".welcome h1");
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("full_name, education_level, grade")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (error) {
-      showMessage(feedback, "Could not load profile: " + error.message, true);
-      return;
-    }
-    const metadata = user.user_metadata || {};
-    const current = profile || {
-      full_name: metadata.full_name || user.email,
-      education_level: metadata.education_level || "A/L",
-      grade: metadata.grade || "12"
-    };
-    level.value = current.education_level || "A/L";
-    fillGrades(grade, level.value, current.grade || "12");
-    if (welcome) welcome.textContent = `Hello, ${current.full_name || user.email}! 👋`;
-    const updateHeader = () => { if (pill) pill.textContent = `Level: ${level.value} · Grade ${grade.value}`; };
-    updateHeader();
-    level.addEventListener("change", () => { fillGrades(grade, level.value); updateHeader(); });
-    grade.addEventListener("change", updateHeader);
-    profileForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      const submit = profileForm.querySelector('button[type="submit"]');
-      submit.disabled = true;
-      try {
-        const { error: saveError } = await supabase.from("profiles").upsert({
-          id: user.id,
-          full_name: current.full_name || user.email,
-          education_level: level.value,
-          grade: grade.value,
-          updated_at: new Date().toISOString()
-        });
-        if (saveError) throw saveError;
-        updateHeader();
-        showMessage(feedback, "Profile updated successfully. Your previous quiz results have not been changed.");
-      } catch (error) {
-        showMessage(feedback, error.message || "Could not save profile.", true);
-      } finally {
-        submit.disabled = false;
-      }
-    });
-  })();
+async function structureTab(){
+ const c=$("#admin-content");if(!c)return;const {data:ls,error}=await supabase.from("education_levels").select("*").order("code");if(error)return msg(c,error.message,true);
+ c.innerHTML=`<span class="eyebrow">STEP 1</span><h2>Education categories & grades</h2><div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>New grade name<input id="new-grade" placeholder="e.g. Grade 11"></label><button class="btn primary" id="add-grade">Add grade</button></div><div id="grade-list" class="manage-list"></div><hr><span class="eyebrow">STEP 2</span><h2>Subjects</h2><div class="admin-form"><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label><label>Subject name<input id="new-subject" placeholder="e.g. Physics"></label><button class="btn primary" id="add-subject">Add subject</button></div><div id="subject-list" class="manage-list"></div><hr><span class="eyebrow">STEP 3</span><h2>Lessons</h2><div class="admin-form"><label>Subject<select id="a-subject"><option value="">Choose subject</option></select></label><label>Lesson title<input id="new-lesson" placeholder="Lesson title"></label><button class="btn primary" id="add-lesson">Add lesson</button></div><div id="lesson-list" class="manage-list"></div><div id="admin-msg"></div>`;
+ const lv=$("#a-level"),gr=$("#a-grade"),sub=$("#a-subject");
+ async function loadGrades(){const a=await grades(lv.value);gr.innerHTML=options(a);$("#grade-list").innerHTML=a.map(x=>`<div class="manage-item"><span>${esc(x.name)}</span><button class="text-btn" data-del-grade="${x.id}">Deactivate</button></div>`).join("");$$("[data-del-grade]").forEach(b=>b.onclick=()=>toggleRow("grades",b.dataset.delGrade,false));}
+ async function loadSubjects(){const {data}=await supabase.from("subjects").select("*").eq("grade_id",gr.value).eq("is_active",true).order("name");sub.innerHTML=options(data||[]);$("#subject-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.name)}</span><button class="text-btn" data-del-sub="${x.id}">Deactivate</button></div>`).join("");$$("[data-del-sub]").forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));await loadLessons();}
+ async function loadLessons(){const {data}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("sort_order");$("#lesson-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.title)} <small>${x.is_published?"Published":"Draft"}</small></span><button class="text-btn" data-pub-lesson="${x.id}" data-value="${!x.is_published}">${x.is_published?"Unpublish":"Publish"}</button></div>`).join("");$$("[data-pub-lesson]").forEach(b=>b.onclick=()=>toggleRow("lessons",b.dataset.pubLesson,b.dataset.value==="true","is_published"));}
+ lv.onchange=loadGrades;gr.onchange=loadSubjects;sub.onchange=loadLessons;
+ $("#add-grade").onclick=async()=>{try{const {error}=await supabase.from("grades").insert({level_id:lv.value,name:$("#new-grade").value.trim(),sort_order:0});if(error)throw error;$("#new-grade").value="";await loadGrades();msg($("#admin-msg"),"Grade added.");}catch(e){msg($("#admin-msg"),e.message,true)}};
+ $("#add-subject").onclick=async()=>{try{const {error}=await supabase.from("subjects").insert({grade_id:gr.value,name:$("#new-subject").value.trim()});if(error)throw error;$("#new-subject").value="";await loadSubjects();msg($("#admin-msg"),"Subject added.");}catch(e){msg($("#admin-msg"),e.message,true)}};
+ $("#add-lesson").onclick=async()=>{try{const {error}=await supabase.from("lessons").insert({subject_id:sub.value,title:$("#new-lesson").value.trim(),is_published:false});if(error)throw error;$("#new-lesson").value="";await loadLessons();msg($("#admin-msg"),"Lesson added as draft.");}catch(e){msg($("#admin-msg"),e.message,true)}};
+ if(ls[0]){lv.value=ls[0].id;await loadGrades();}
 }
-
-// Protect the quiz page with an authenticated student session.
-if (document.getElementById("quiz-form")) {
-  requireStudent();
+async function toggleRow(table,id,value,column="is_active"){const {error}=await supabase.from(table).update({[column]:value}).eq("id",id);if(error)alert(error.message);else structureTab();}
+async function quizTab(){
+ const c=$("#admin-content");const {data:quizzes,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name,grades(name)))").order("created_at",{ascending:false});if(error)return msg(c,error.message,true);
+ c.innerHTML=`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2><form id="quiz-create" class="admin-form wide"><label>Lesson<select id="q-lesson" required><option value="">Loading lessons…</option></select></label><label>Quiz title<input id="q-title" required placeholder="Quiz title"></label><label>Time limit (minutes)<input id="q-time" type="number" min="1" max="300" value="15"></label><button class="btn primary">Create draft quiz</button></form><div id="quiz-msg"></div><h2 class="subheading">Existing quizzes</h2><div class="manage-list">${(quizzes||[]).map(q=>`<article class="quiz-admin-item"><div><b>${esc(q.title)}</b><small>${esc(q.lessons?.subjects?.name||"Subject")} · ${esc(q.lessons?.title||"Lesson")} · ${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="${q.id}">Manage questions</button><button class="text-btn" data-pub-quiz="${q.id}" data-value="${!q.is_published}">${q.is_published?"Unpublish":"Publish"}</button></article>`).join("")}</div><div id="question-editor"></div>`;
+ const {data:lessons}=await supabase.from("lessons").select("id,title,subjects(name)").order("title");$("#q-lesson").innerHTML=options((lessons||[]).map(l=>({id:l.id,name:`${l.subjects?.name||"Subject"} — ${l.title}`})));
+ $("#quiz-create").onsubmit=async e=>{e.preventDefault();try{const {error}=await supabase.from("quizzes").insert({lesson_id:$("#q-lesson").value,title:$("#q-title").value.trim(),duration_minutes:Number($("#q-time").value)});if(error)throw error;msg($("#quiz-msg"),"Quiz draft created.");await quizTab();}catch(x){msg($("#quiz-msg"),x.message,true)}};
+ $$("[data-pub-quiz]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("quizzes").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubQuiz);if(error)alert(error.message);else quizTab();});
+ $$("[data-open-quiz]").forEach(b=>b.onclick=()=>questionEditor(b.dataset.openQuiz));
 }
-
-// Logout links
-document.querySelectorAll("[data-logout]").forEach(link => link.addEventListener("click", async event => {
-  event.preventDefault();
-  await supabase.auth.signOut();
-  window.location.href = "index.html";
-}));
-
-// Admin dashboard remains a visual prototype: it is NOT secured or connected.
-// Do not publish it as a real admin panel until server-controlled admin authorization is added.
-
-// Existing sample quiz interaction (the question itself is still demo content).
-const quizForm = document.getElementById("quiz-form");
-if (quizForm) quizForm.addEventListener("submit", event => {
-  event.preventDefault();
-  const selected = quizForm.querySelector('input[name="answer"]:checked');
-  const feedback = document.getElementById("quiz-feedback");
-  if (!selected) return showMessage(feedback, "Please select an answer first.", true);
-  showMessage(feedback, selected.value === "B" ? "Correct! Newton (N) is the SI unit of force." : "Not quite. The correct answer is Newton (N).", selected.value !== "B");
-});
-
-let remaining = 15 * 60;
-const timer = document.getElementById("timer");
-if (timer) {
-  const updateTimer = () => {
-    const m = String(Math.floor(remaining / 60)).padStart(2, "0");
-    const s = String(remaining % 60).padStart(2, "0");
-    timer.textContent = `${m}:${s}`;
-    if (remaining > 0) remaining--;
-  };
-  updateTimer();
-  setInterval(updateTimer, 1000);
+async function questionEditor(id){
+ const box=$("#question-editor");const {data:q}=await supabase.from("quizzes").select("title").eq("id",id).single();const {data:questions}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
+ box.innerHTML=`<hr><span class="eyebrow">QUESTION EDITOR</span><h2>${esc(q?.title)}</h2><form id="question-create" class="admin-form wide"><label>Question<input id="question-text" required placeholder="Write your question"></label><label>Option A<input class="opt-text" required></label><label>Option B<input class="opt-text" required></label><label>Option C<input class="opt-text" required></label><label>Option D<input class="opt-text" required></label><label>Correct option<select id="correct-opt"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><button class="btn primary">Save question</button></form><div id="question-msg"></div><div class="manage-list">${(questions||[]).map(x=>`<div class="manage-item"><span>${esc(x.question_text)}</span><small>${x.marks} mark(s)</small></div>`).join("")}</div>`;
+ $("#question-create").onsubmit=async e=>{e.preventDefault();try{const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:$("#question-text").value.trim(),sort_order:(questions?.length||0)+1}).select().single();if(error)throw error;const texts=$$(".opt-text").map(x=>x.value.trim()),correct=Number($("#correct-opt").value);const {error:oe}=await supabase.from("options").insert(texts.map((t,i)=>({question_id:question.id,option_text:t,is_correct:i===correct,sort_order:i+1})));if(oe)throw oe;msg($("#question-msg"),"Question and options saved.");await questionEditor(id);}catch(x){msg($("#question-msg"),x.message,true)}};
 }
+async function studentTab(){const c=$("#admin-content");const {data,error}=await supabase.from("profiles").select("id,full_name,education_level,grade,created_at").order("created_at",{ascending:false}).limit(100);if(error)return msg(c,error.message,true);c.innerHTML=`<span class="eyebrow">USER MANAGEMENT</span><h2>Student accounts</h2><p class="muted">Showing up to 100 registered profiles.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Education</th><th>Grade</th><th>Joined</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.full_name||"—")}</td><td>${esc(p.education_level||"—")}</td><td>${esc(p.grade||"—")}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join("")}</tbody></table></div>`;}
+initAuth();initStudent();initQuiz();initAdmin();

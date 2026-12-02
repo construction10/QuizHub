@@ -1,62 +1,229 @@
--- Run this SQL once in Supabase Dashboard > SQL Editor.
--- Creates student profiles linked to Supabase Auth and secures each row with RLS.
 
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  full_name text,
-  education_level text check (education_level in ('O/L', 'A/L')),
-  grade text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint profiles_grade_matches_level check (
-    education_level is null
-    or (education_level = 'O/L' and grade in ('6','7','8','9','10'))
-    or (education_level = 'A/L' and grade in ('12','13'))
-  )
+-- QuizHub dynamic learning hierarchy + secure student quiz attempts.
+-- Run once in Supabase SQL Editor. Existing profiles are preserved.
+create extension if not exists pgcrypto;
+
+-- Dynamic education structure
+create table if not exists public.education_levels (
+ id uuid primary key default gen_random_uuid(),
+ code text not null unique check (code in ('O/L','A/L')),
+ name text not null,
+ is_active boolean not null default true,
+ created_at timestamptz not null default now()
+);
+insert into public.education_levels(code,name) values ('O/L','Ordinary Level'),('A/L','Advanced Level')
+on conflict(code) do update set name=excluded.name;
+
+create table if not exists public.grades (
+ id uuid primary key default gen_random_uuid(),
+ level_id uuid not null references public.education_levels(id) on delete cascade,
+ name text not null,
+ sort_order int not null default 0,
+ is_active boolean not null default true,
+ created_at timestamptz not null default now(),
+ unique(level_id,name)
+);
+create table if not exists public.subjects (
+ id uuid primary key default gen_random_uuid(),
+ grade_id uuid not null references public.grades(id) on delete cascade,
+ name text not null,
+ description text,
+ sort_order int not null default 0,
+ is_active boolean not null default true,
+ created_at timestamptz not null default now(),
+ unique(grade_id,name)
+);
+create table if not exists public.lessons (
+ id uuid primary key default gen_random_uuid(),
+ subject_id uuid not null references public.subjects(id) on delete cascade,
+ title text not null,
+ description text,
+ sort_order int not null default 0,
+ is_published boolean not null default false,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.quizzes (
+ id uuid primary key default gen_random_uuid(),
+ lesson_id uuid not null references public.lessons(id) on delete cascade,
+ title text not null,
+ description text,
+ duration_minutes int not null default 15 check(duration_minutes between 1 and 300),
+ is_published boolean not null default false,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+create table if not exists public.questions (
+ id uuid primary key default gen_random_uuid(),
+ quiz_id uuid not null references public.quizzes(id) on delete cascade,
+ question_text text not null,
+ explanation text,
+ marks numeric(8,2) not null default 1 check(marks > 0),
+ sort_order int not null default 0,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.options (
+ id uuid primary key default gen_random_uuid(),
+ question_id uuid not null references public.questions(id) on delete cascade,
+ option_text text not null,
+ is_correct boolean not null default false,
+ sort_order int not null default 0
 );
 
-alter table public.profiles enable row level security;
+-- Existing student profiles: remove the old hard-coded grade restriction.
+create table if not exists public.profiles (
+ id uuid primary key references auth.users(id) on delete cascade,
+ full_name text,
+ education_level text,
+ grade text,
+ avatar_url text,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.profiles add column if not exists avatar_url text;
 
-drop policy if exists "Students can view their own profile" on public.profiles;
-create policy "Students can view their own profile"
-on public.profiles for select to authenticated
-using (auth.uid() = id);
+alter table public.profiles drop constraint if exists profiles_grade_matches_level;
 
-drop policy if exists "Students can insert their own profile" on public.profiles;
-create policy "Students can insert their own profile"
-on public.profiles for insert to authenticated
-with check (auth.uid() = id);
-
-drop policy if exists "Students can update their own profile" on public.profiles;
-create policy "Students can update their own profile"
-on public.profiles for update to authenticated
-using (auth.uid() = id)
-with check (auth.uid() = id);
-
--- Create a profile automatically when a new Auth user signs up.
+-- Keep profile creation working even when email confirmation means no browser session exists.
 create or replace function public.handle_new_quizhub_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
+returns trigger language plpgsql security definer set search_path=''
 as $$
 begin
-  insert into public.profiles (id, full_name, education_level, grade)
-  values (
-    new.id,
-    new.raw_user_meta_data ->> 'full_name',
-    new.raw_user_meta_data ->> 'education_level',
-    new.raw_user_meta_data ->> 'grade'
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
+ insert into public.profiles(id,full_name,education_level,grade)
+ values(new.id,new.raw_user_meta_data->>'full_name',
+        new.raw_user_meta_data->>'education_level',new.raw_user_meta_data->>'grade')
+ on conflict(id) do nothing;
+ return new;
+end; $$;
 drop trigger if exists on_auth_user_created_quizhub on auth.users;
-create trigger on_auth_user_created_quizhub
-after insert on auth.users
+create trigger on_auth_user_created_quizhub after insert on auth.users
 for each row execute procedure public.handle_new_quizhub_user();
 
--- NOTE: Your existing feedback table has RLS enabled but no policies yet.
--- Keep it closed until we add the intended student-submit/admin-read workflow.
+-- Roles are managed only by the project owner in SQL; never from the browser.
+create table if not exists public.user_roles (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ role text not null check(role in ('admin','student')),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.quiz_attempts (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ quiz_id uuid not null references public.quizzes(id) on delete restrict,
+ score numeric(10,2) not null default 0,
+ total_marks numeric(10,2) not null default 0,
+ percentage numeric(6,2) not null default 0,
+ completed_at timestamptz not null default now()
+);
+create table if not exists public.attempt_answers (
+ id uuid primary key default gen_random_uuid(),
+ attempt_id uuid not null references public.quiz_attempts(id) on delete cascade,
+ question_id uuid not null references public.questions(id) on delete restrict,
+ selected_option_id uuid references public.options(id) on delete set null,
+ is_correct boolean not null,
+ marks_awarded numeric(8,2) not null default 0
+);
+
+create or replace function public.is_quizhub_admin()
+returns boolean language sql stable security definer set search_path=public
+as $$ select exists(select 1 from public.user_roles where user_id=auth.uid() and role='admin'); $$;
+
+-- Private grading RPC: correct answers never need to be sent to student browsers.
+create or replace function public.submit_quiz_attempt(p_quiz_id uuid, p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path=public
+as $$
+declare v_attempt uuid; v_total numeric:=0; v_score numeric:=0; v_q record; v_selected uuid; v_correct boolean;
+begin
+ if auth.uid() is null then raise exception 'Please sign in.'; end if;
+ if not exists(select 1 from public.quizzes q join public.lessons l on l.id=q.lesson_id
+   join public.subjects s on s.id=l.subject_id join public.grades g on g.id=s.grade_id
+   join public.profiles p on p.id=auth.uid()
+   join public.education_levels el on el.id=g.level_id
+   where q.id=p_quiz_id and q.is_published and l.is_published and s.is_active and g.is_active
+   and el.is_active and p.education_level=el.code and p.grade=g.name) then
+   raise exception 'This quiz is not available for your selected education profile.';
+ end if;
+ insert into public.quiz_attempts(user_id,quiz_id) values(auth.uid(),p_quiz_id) returning id into v_attempt;
+ for v_q in select id,marks from public.questions where quiz_id=p_quiz_id loop
+   v_total:=v_total+v_q.marks;
+   begin v_selected:=(p_answers->>v_q.id::text)::uuid; exception when others then v_selected:=null; end;
+   select exists(select 1 from public.options where question_id=v_q.id and id=v_selected and is_correct) into v_correct;
+   if v_correct then v_score:=v_score+v_q.marks; end if;
+   insert into public.attempt_answers(attempt_id,question_id,selected_option_id,is_correct,marks_awarded)
+   values(v_attempt,v_q.id,v_selected,v_correct,case when v_correct then v_q.marks else 0 end);
+ end loop;
+ update public.quiz_attempts set score=v_score,total_marks=v_total,
+ percentage=case when v_total>0 then round(v_score/v_total*100,2) else 0 end where id=v_attempt;
+ return jsonb_build_object('attempt_id',v_attempt,'score',v_score,'total_marks',v_total,
+   'percentage',case when v_total>0 then round(v_score/v_total*100,2) else 0 end);
+end; $$;
+
+-- Safe student-facing options view (correctness is intentionally omitted).
+create or replace view public.student_quiz_options as
+ select o.id,o.question_id,o.option_text,o.sort_order
+ from public.options o
+ join public.questions q on q.id=o.question_id
+ join public.quizzes z on z.id=q.quiz_id
+ join public.lessons l on l.id=z.lesson_id
+ join public.subjects s on s.id=l.subject_id
+ join public.grades g on g.id=s.grade_id
+ join public.education_levels e on e.id=g.level_id
+ where z.is_published and l.is_published and s.is_active and g.is_active and e.is_active;
+grant select on public.student_quiz_options to authenticated;
+
+-- Enable RLS and establish least-privilege policies.
+do $$ declare t text; begin
+ foreach t in array array['education_levels','grades','subjects','lessons','quizzes','questions','options','profiles','user_roles','quiz_attempts','attempt_answers']
+ loop execute format('alter table public.%I enable row level security',t); end loop;
+end $$;
+
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own" on public.profiles for select to authenticated using(id=auth.uid() or public.is_quizhub_admin());
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles for insert to authenticated with check(id=auth.uid());
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own" on public.profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
+
+drop policy if exists "roles_read_self" on public.user_roles;
+create policy "roles_read_self" on public.user_roles for select to authenticated using(user_id=auth.uid());
+
+-- Publicly readable active hierarchy; writes are admin-only.
+drop policy if exists "read_active_or_admin" on public.education_levels;
+create policy "read_active_or_admin" on public.education_levels for select to authenticated using(is_active or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.grades;
+create policy "read_active_or_admin" on public.grades for select to authenticated using(is_active or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.subjects;
+create policy "read_active_or_admin" on public.subjects for select to authenticated using(is_active or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.lessons;
+create policy "read_active_or_admin" on public.lessons for select to authenticated using(is_published or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.quizzes;
+create policy "read_active_or_admin" on public.quizzes for select to authenticated using(is_published or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.questions;
+create policy "read_active_or_admin" on public.questions for select to authenticated using(
+ public.is_quizhub_admin() or exists(select 1 from public.quizzes q join public.lessons l on l.id=q.lesson_id where q.id=quiz_id and q.is_published and l.is_published)
+);
+do $$ declare t text; begin
+ foreach t in array array['education_levels','grades','subjects','lessons','quizzes','questions']
+ loop
+  execute format('drop policy if exists "admin_manage" on public.%I',t);
+  execute format('create policy "admin_manage" on public.%I for all to authenticated using (public.is_quizhub_admin()) with check (public.is_quizhub_admin())',t);
+ end loop;
+end $$;
+drop policy if exists "admin_manage_options" on public.options;
+create policy "admin_manage_options" on public.options for all to authenticated using(public.is_quizhub_admin()) with check(public.is_quizhub_admin());
+
+drop policy if exists "attempts_own_read" on public.quiz_attempts;
+create policy "attempts_own_read" on public.quiz_attempts for select to authenticated using(user_id=auth.uid() or public.is_quizhub_admin());
+drop policy if exists "attempt_answers_own_read" on public.attempt_answers;
+create policy "attempt_answers_own_read" on public.attempt_answers for select to authenticated using(exists(select 1 from public.quiz_attempts a where a.id=attempt_id and (a.user_id=auth.uid() or public.is_quizhub_admin())));
+
+grant usage on schema public to authenticated;
+grant select,insert,update on public.profiles to authenticated;
+grant select on public.education_levels,public.grades,public.subjects,public.lessons,public.quizzes,public.questions,public.quiz_attempts,public.attempt_answers,public.user_roles to authenticated;
+grant insert,update,delete on public.education_levels,public.grades,public.subjects,public.lessons,public.quizzes,public.questions,public.options to authenticated;
+grant usage,select on all sequences in schema public to authenticated;
+grant execute on function public.submit_quiz_attempt(uuid,jsonb) to authenticated;
+grant execute on function public.is_quizhub_admin() to authenticated;
+
+-- IMPORTANT: Promote your own account manually after signing up:
+-- insert into public.user_roles(user_id,role)
+-- select id,'admin' from auth.users where email='YOUR_EMAIL_HERE'
+-- on conflict(user_id) do update set role='admin';
