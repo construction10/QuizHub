@@ -522,7 +522,7 @@ body.profile-modal-open{overflow:hidden}
 .history-analysis{display:grid;gap:16px;animation:historyPanelIn .35s ease both}
 .history-analysis-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .history-analysis-top p{margin:3px 0 0;color:var(--muted);font-size:11px}
-.history-refresh-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 13px;border:1px solid #dfe4f2;border-radius:10px;background:#fff;color:#5264bd;font:600 11px inherit;cursor:pointer;transition:transform .2s,background .2s,border-color .2s}
+.history-refresh-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 13px;border:1px solid #dfe4f2;border-radius:10px;background:#fff;color:#5264bd;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:transform .2s,background .2s,border-color .2s}
 .history-refresh-btn:hover{background:#f2f4ff;border-color:#bfc9f5;transform:translateY(-1px)}
 .history-chart-panel{padding:16px 17px 12px;border:1px solid #e8ebf4;border-radius:15px;background:linear-gradient(145deg,#fff,#f8f9ff)}
 .history-chart{height:164px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;gap:clamp(7px,2vw,20px);padding:13px 8px 0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#e9edf6 38px,#e9edf6 39px)}
