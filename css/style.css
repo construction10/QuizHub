@@ -97,3 +97,100 @@ button,.btn,a{-webkit-tap-highlight-color:transparent}
  html{scroll-behavior:auto}
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Modern dashboard header navigation — visual-only enhancement */
+.topbar{
+ min-height:86px;
+ height:auto;
+ padding:13px max(24px,calc((100% - 1200px)/2));
+ gap:26px;
+}
+.topbar .brand{
+ flex:0 0 auto;
+ font-size:32px;
+ letter-spacing:-1.5px;
+ transition:transform .22s ease,color .22s ease;
+}
+.topbar .brand:hover{transform:translateY(-1px);text-decoration:none}
+.topbar nav{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex:1 1 auto;
+ min-width:0;
+ gap:7px;
+}
+.topbar nav a{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:43px;
+ padding:10px 16px;
+ border-radius:13px;
+ color:#61708d;
+ font-size:14px;
+ font-weight:700;
+ letter-spacing:.05px;
+ white-space:nowrap;
+ transition:color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.topbar nav a:hover{
+ color:var(--blue);
+ background:rgba(83,105,232,.08);
+ transform:translateY(-1px);
+ text-decoration:none;
+}
+.topbar nav a.active{
+ color:#fff;
+ background:linear-gradient(120deg,var(--blue),var(--violet));
+ box-shadow:0 7px 18px rgba(83,105,232,.22);
+}
+.top-actions{align-items:center;gap:9px;flex:0 0 auto}
+.top-actions .btn{
+ min-height:41px;
+ padding:10px 15px;
+ border-radius:12px;
+ font-size:13px;
+ transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.top-actions .btn:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(58,75,130,.12)}
+.topbar nav a:focus-visible,.topbar .brand:focus-visible,.top-actions .btn:focus-visible{
+ outline:3px solid #5369e855;
+ outline-offset:3px;
+}
+@media(max-width:900px) and (min-width:761px){
+ .topbar{gap:13px;padding-left:18px;padding-right:18px}
+ .topbar .brand{font-size:28px}
+ .topbar nav{gap:3px}
+ .topbar nav a{padding:9px 10px;font-size:13px}
+ .top-actions{gap:6px}
+ .top-actions .btn{padding:9px 11px;font-size:12px}
+}
+@media(max-width:760px){
+ .topbar{min-height:0;padding:12px 14px;gap:9px}
+ .topbar .brand{font-size:27px;letter-spacing:-1.2px}
+ .topbar nav{
+  order:3;
+  flex:1 1 100%;
+  justify-content:flex-start;
+  gap:7px;
+  padding:6px 1px 7px;
+  scrollbar-width:none;
+ }
+ .topbar nav::-webkit-scrollbar{display:none}
+ .topbar nav a{min-height:40px;padding:9px 13px;font-size:13px;border-radius:12px}
+ .top-actions{margin-left:auto;gap:6px}
+ .top-actions .btn{min-height:38px;padding:8px 11px;font-size:12px}
+}
+@media(max-width:420px){
+ .topbar{padding:10px 11px;gap:8px}
+ .topbar .brand{font-size:25px}
+ .topbar nav{gap:6px}
+ .topbar nav a{min-height:38px;padding:8px 11px;font-size:12px}
+ .top-actions .btn{min-height:36px;padding:7px 9px;font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .topbar nav a.active{animation:navPopIn .38s ease both}
+ @keyframes navPopIn{from{opacity:.65;transform:translateY(3px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+}
