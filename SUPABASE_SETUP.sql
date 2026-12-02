@@ -185,6 +185,17 @@ create policy "profiles_update_own" on public.profiles for update to authenticat
 drop policy if exists "roles_read_self" on public.user_roles;
 create policy "roles_read_self" on public.user_roles for select to authenticated using(user_id=auth.uid());
 
+-- Public signup pages must be able to load the active education choices before login.
+-- Only active education levels and grades are exposed to unauthenticated visitors.
+grant usage on schema public to anon;
+grant select on public.education_levels, public.grades to anon;
+drop policy if exists "signup_read_active_levels" on public.education_levels;
+create policy "signup_read_active_levels" on public.education_levels
+ for select to anon using (is_active);
+drop policy if exists "signup_read_active_grades" on public.grades;
+create policy "signup_read_active_grades" on public.grades
+ for select to anon using (is_active);
+
 -- Publicly readable active hierarchy; writes are admin-only.
 drop policy if exists "read_active_or_admin" on public.education_levels;
 create policy "read_active_or_admin" on public.education_levels for select to authenticated using(is_active or public.is_quizhub_admin());
