@@ -78,3 +78,14 @@
   body .quiz-answer-option.answer-incorrect { background: #fff1f2 !important; color: #a92d3b !important; }
   body .mobile-leaderboard-view.hidden { display: none !important; }
 }
+
+/* On phones, keep Analytics & Leaderboard after Quiz history for easier browsing. */
+@media screen and (max-width:760px) {
+  #student-dashboard-content {
+    display: flex;
+    flex-direction: column;
+  }
+  #student-dashboard-content > #analytics {
+    order: 1;
+  }
+}
