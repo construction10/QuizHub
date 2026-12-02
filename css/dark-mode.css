@@ -79,3 +79,23 @@ body, body * {
   html, body, body *, .theme-toggle { transition-duration: .01ms !important; }
   .theme-toggle:active { transform: none; }
 }
+
+
+/* Dark-mode colors for compact quiz history cards on phones and desktop. */
+html[data-theme="dark"] .history-summary-card,
+html[data-theme="dark"] .history-chart-panel{background:#202d42!important;border-color:#35445d!important}
+html[data-theme="dark"] .history-summary-card span,
+html[data-theme="dark"] .history-summary-card small,
+html[data-theme="dark"] .history-chart-heading small,
+html[data-theme="dark"] .history-recent-heading span,
+html[data-theme="dark"] .history-chart-legend{color:#aab7cc!important}
+html[data-theme="dark"] .history-summary-card strong,
+html[data-theme="dark"] .history-chart-heading b,
+html[data-theme="dark"] .history-recent-heading b{color:#e7ecff!important}
+html[data-theme="dark"] .history-chart-track{background:#334158!important}
+html[data-theme="dark"] .history-result-pill{background:#29365a!important;color:#c7d0ff!important}
+@media screen and (max-width:760px){
+ html[data-theme="dark"] body .history-table-wrap tr{background:#202d42!important;border-color:#35445d!important}
+ html[data-theme="dark"] body .history-table-wrap td:first-child{border-color:#35445d!important}
+ html[data-theme="dark"] body .history-table-wrap td:nth-child(n+2)::before{color:#aab7cc!important}
+}
