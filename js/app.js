@@ -283,7 +283,7 @@ async function initQuiz(){
      else if(input.checked)label.classList.add("answer-incorrect");
     });
     feedback.innerHTML=data.is_correct
-     ?`<div class="quiz-feedback quiz-feedback-correct"><span class="feedback-symbol">✓</span><div><strong>Correct answer!</strong><p>Well done. Keep it up!</p></div></div>`
+     ?`<div class="quiz-feedback quiz-feedback-correct"><span class="feedback-symbol">✓</span><div><strong>Correct answer!</strong><p>Well done. Correct answer: <b>${esc(data.correct_option_text||"")}</b></p>${data.explanation?`<p class="quiz-explanation">${esc(data.explanation)}</p>`:""}</div></div>`
      :`<div class="quiz-feedback quiz-feedback-wrong"><span class="feedback-symbol">✕</span><div><strong>Not quite right</strong><p>Correct answer: <b>${esc(data.correct_option_text||"")}</b></p>${data.explanation?`<p class="quiz-explanation">${esc(data.explanation)}</p>`:""}</div></div>`;
     submit.textContent=current===questions.length-1?"Finishing quiz…":"Next question loading…";
     $("#quiz-progress-bar").style.width=`${Math.round(((current+1)/questions.length)*100)}%`;
