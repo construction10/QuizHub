@@ -21,8 +21,12 @@
     button.type = "button";
     button.className = "theme-toggle";
     button.addEventListener("click", () => apply(theme === "dark" ? "light" : "dark"));
+    const avatar = document.querySelector("#profile-avatar-trigger");
     const host = document.querySelector(".top-actions");
-    if (host) host.append(button);
+    if (avatar && avatar.parentElement) {
+      avatar.parentElement.insertBefore(button, avatar);
+      button.classList.add("theme-toggle-near-profile");
+    } else if (host) host.append(button);
     else {
       button.classList.add("auth-theme-toggle");
       document.body.append(button);
