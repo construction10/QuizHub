@@ -291,7 +291,7 @@ async function structureTab(){
  const c=$("#admin-content");if(!c)return;
  const {data:ls,error}=await supabase.from("education_levels").select("*").order("code");if(error)return msg(c,error.message,true);
  c.innerHTML=`<span class="eyebrow">STEP 1</span><h2>Education categories & grades</h2>
- <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>New grade name<input id="new-grade" placeholder="e.g. Grade 11"></label><button class="btn primary" id="add-grade">Add grade</button></div><div id="grade-list" class="manage-list"></div>
+ <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label><label>New grade name<input id="new-grade" placeholder="e.g. Grade 11"></label><button class="btn primary" id="add-grade">Add grade</button></div><div id="grade-list" class="manage-list"></div>
  <section id="stream-management"><hr><span class="eyebrow">STEP 2 · A/L ONLY</span><h2>Subject streams</h2><p class="muted">Add streams for the selected A/L grade, such as Physical Science, Biological Science or Commerce.</p>
  <div class="admin-form"><label>New subject stream<input id="new-stream" placeholder="e.g. Physical Science"></label><button class="btn primary" id="add-stream">Add subject stream</button></div><div id="stream-list" class="manage-list"></div></section>
  <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2>
