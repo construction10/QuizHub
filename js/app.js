@@ -8,7 +8,7 @@ async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();i
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
 $("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
 
-const dashboardNav=$(".topbar nav a[href^='#']");
+const dashboardNav=$$(".topbar nav a[href^='#']");
 function updateDashboardNav(){
  const current=location.hash||"#learning";
  dashboardNav.forEach(link=>{
