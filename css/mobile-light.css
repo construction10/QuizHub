@@ -1,0 +1,80 @@
+/* QuizHub responsive light palette override. Loaded after style.css intentionally. */
+@media screen and (max-width:1024px) {
+  html { color-scheme: light !important; }
+  html, body {
+    background: #f5f7ff !important;
+    background-color: #f5f7ff !important;
+    color: #17213b !important;
+  }
+  body {
+    background-image: linear-gradient(135deg,#f6f8ff 0%,#f1f5fc 58%,#f8f6ff 100%) !important;
+  }
+  body .topbar {
+    background: #ffffff !important;
+    border-color: #e5eaf5 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  body .topbar nav a { color: #52617e !important; }
+  body .topbar nav a.active {
+    color: #ffffff !important;
+    background: linear-gradient(120deg,#5369e8,#8973e8) !important;
+  }
+  body .page-wrap, body #student-app { color: #17213b !important; }
+  body .glass, body .welcome, body .profile-panel, body .analytics-intro,
+  body .analytics-panel, body .analytics-stat, body .subject-card,
+  body .student-quiz-card, body .subject-select-card,
+  body .subject-detail-heading, body .subject-detail-view .subject-lesson,
+  body .quiz-heading, body .quiz-progress-shell, body .quiz-question-active,
+  body .quiz-final-result, body .question-card, body #history,
+  body .table-wrap, body .mobile-leaderboard-view {
+    color: #17213b !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-color: #e5eaf5 !important;
+    box-shadow: 0 7px 22px rgba(49,65,120,.075) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  body .welcome, body .subject-detail-heading {
+    background: linear-gradient(135deg,#ffffff,#f3f5ff) !important;
+  }
+  body h1, body h2, body h3, body h4, body strong, body b,
+  body .subject-card-title, body .analytics-stat strong,
+  body .analytics-panel h3, body .analytics-section-title h3 {
+    color: #25345a !important;
+  }
+  body p, body small, body .muted, body .analytics-stat span,
+  body .analytics-stat small, body .lesson-row small,
+  body .quiz-row small, body .analytics-panel .muted {
+    color: #71809b !important;
+  }
+  body label { color: #394866 !important; }
+  body input, body select, body textarea {
+    color: #17213b !important;
+    background: #ffffff !important;
+    border-color: #dce3f1 !important;
+    color-scheme: light !important;
+  }
+  body .chip, body .timer, body .analytics-rank-chip {
+    background: #edf0ff !important;
+    color: #5266cf !important;
+  }
+  body .quiz-list, body .analytics-mini-stats span,
+  body .analytics-bar-track { background: #f3f5fc !important; }
+  body .analytics-mini-stats b { color: #34446a !important; }
+  body table th, body .leaderboard-table th {
+    background: #f7f8fd !important;
+    color: #75819a !important;
+  }
+  body table td, body .leaderboard-table td { color: #34415f !important; }
+  body .leaderboard-you { background: #f0f3ff !important; }
+  body .answer-option, body .quiz-answer-option {
+    background: #ffffff !important;
+    color: #34415f !important;
+  }
+  body .quiz-answer-option:has(input:checked) { background: #f3f5ff !important; }
+  body .quiz-answer-option.answer-correct { background: #edfbf4 !important; color: #176b49 !important; }
+  body .quiz-answer-option.answer-incorrect { background: #fff1f2 !important; color: #a92d3b !important; }
+  body .mobile-leaderboard-view.hidden { display: none !important; }
+}
