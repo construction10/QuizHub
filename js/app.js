@@ -122,21 +122,18 @@ async function initStudent(){
  let selectedLevel=ls.find(x=>x.code===p.education_level)||ls[0];
  let selectedGrades=selectedLevel?await grades(selectedLevel.id):[];
  let selectedGrade=selectedGrades.find(x=>x.name===p.grade)||selectedGrades[0]||null;
- let selectedSubjects=[];
- let selectedSubjectId=localStorage.getItem("quizhub_subject_"+user.id)||"";
  let selectedStreamId=p.subject_stream_id||localStorage.getItem("quizhub_stream_"+user.id)||"";
- const subjectKey="quizhub_subject_"+user.id,streamKey="quizhub_stream_"+user.id;
+ const streamKey="quizhub_stream_"+user.id;
  root.innerHTML=`
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
  <section class="glass profile-panel"><div class="section-title"><div><span class="eyebrow">YOUR PROFILE</span><h2>Profile settings</h2></div><button class="btn ghost" id="toggle-profile">Edit profile</button></div>
  <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
  <section class="glass profile-panel" id="education"><div class="section-title"><div><span class="eyebrow">YOUR LEARNING PATH</span><h2>Education settings</h2></div></div>
- <p class="muted">Select your education category and grade. A/L students must also select a subject stream and subject.</p>
+ <p class="muted">Select your education category and grade. A/L students must also select a subject stream.</p>
  <form id="education-form" class="profile-grid">
  <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name,code:x.code})),selectedLevel?.id||"","Choose category")}</select></label>
  <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
  <label id="stream-field" class="education-conditional">Subject stream<select id="education-stream"><option value="">Choose subject stream</option></select></label>
- <label id="subject-field" class="education-conditional">Subject<select id="education-subject"><option value="">Choose subject</option></select></label>
  <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message"></span></div>
  </form></section>
  <section id="learning"><div class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></div>
@@ -145,37 +142,13 @@ async function initStudent(){
  $("#toggle-profile").onclick=()=>$("#profile-form").classList.toggle("hidden");
  $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:$("#p-name").value.trim(),updated_at:new Date().toISOString()});if(error)throw error;msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
  const isAL=()=>$("#education-level").selectedOptions[0]?.dataset.code==="A/L";
- async function loadEducationSubjects(){
-  if(!isAL()){
-   selectedSubjects=[];selectedSubjectId="";
-   $("#subject-field").classList.add("hidden");
-   $("#education-subject").innerHTML='<option value="">Not required for O/L</option>';
-   $("#education-subject").disabled=true;
-   return;
-  }
-  $("#subject-field").classList.remove("hidden");
-  const streamId=$("#education-stream").value;
-  if(!streamId){
-   selectedSubjects=[];selectedSubjectId="";
-   $("#education-subject").innerHTML='<option value="">Choose subject stream first</option>';
-   $("#education-subject").disabled=true;return;
-  }
-  const gradeId=$("#education-grade").value;
-  const {data,error}=await supabase.from("subjects").select("*").eq("grade_id",gradeId).eq("stream_id",streamId).eq("is_active",true).order("sort_order").order("name");
-  if(error)throw error;
-  selectedSubjects=data||[];
-  const saved=selectedSubjects.some(x=>x.id===selectedSubjectId)?selectedSubjectId:"";
-  selectedSubjectId=saved||"";
-  $("#education-subject").innerHTML=options(selectedSubjects,selectedSubjectId,"Choose subject");
-  $("#education-subject").disabled=!selectedSubjects.length;
- }
  async function loadEducationStreams(){
   if(!isAL()){
    selectedStreamId="";
    $("#stream-field").classList.add("hidden");
    $("#education-stream").innerHTML='<option value="">Not required for O/L</option>';
    $("#education-stream").disabled=true;
-   await loadEducationSubjects();return;
+   return;
   }
   $("#stream-field").classList.remove("hidden");
   $("#education-stream").disabled=false;
@@ -186,7 +159,6 @@ async function initStudent(){
   const saved=streams.some(x=>x.id===selectedStreamId)?selectedStreamId:"";
   selectedStreamId=saved||"";
   $("#education-stream").innerHTML=options(streams,selectedStreamId,"Choose subject stream");
-  await loadEducationSubjects();
  }
  async function loadEducationGrades(preferredName=""){
   selectedGrades=await grades($("#education-level").value);
@@ -195,34 +167,32 @@ async function initStudent(){
   await loadEducationStreams();
  }
  $("#education-level").onchange=async()=>{
-  selectedSubjectId="";selectedStreamId="";
+  selectedStreamId="";
   try{await loadEducationGrades();}catch(x){msg($("#education-message"),x.message,true);}
  };
  $("#education-grade").onchange=async()=>{
-  selectedSubjectId="";selectedStreamId="";
+  selectedStreamId="";
   try{await loadEducationStreams();}catch(x){msg($("#education-message"),x.message,true);}
  };
  $("#education-stream").onchange=async()=>{
-  selectedStreamId=$("#education-stream").value;selectedSubjectId="";
-  try{await loadEducationSubjects();}catch(x){msg($("#education-message"),x.message,true);}
+  selectedStreamId=$("#education-stream").value;
+  loadTree().catch(x=>msg($("#education-message"),x.message,true));
  };
- $("#education-subject").onchange=()=>{selectedSubjectId=$("#education-subject").value;};
  try{await loadEducationStreams();}catch(x){msg($("#education-message"),"Could not load education streams/subjects: "+x.message,true);}
  $("#education-form").onsubmit=async e=>{
   e.preventDefault();
   const level=$("#education-level").selectedOptions[0],grade=$("#education-grade").selectedOptions[0];
-  const stream=$("#education-stream").selectedOptions[0],subject=$("#education-subject").selectedOptions[0];
+  const stream=$("#education-stream").selectedOptions[0];
   const b=$("#save-education");b.disabled=true;
   try{
    if(!level?.value||!grade?.value)throw Error("Please select your education category and grade.");
-   if(level.dataset.code==="A/L"&&(!stream?.value||!subject?.value))throw Error("For A/L, please select your subject stream and subject.");
+   if(level.dataset.code==="A/L"&&!stream?.value)throw Error("For A/L, please select your subject stream.");
    const streamId=level.dataset.code==="A/L"?stream.value:null;
    const {error}=await supabase.from("profiles").upsert({id:user.id,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent,subject_stream_id:streamId,updated_at:new Date().toISOString()});
    if(error)throw error;
    selectedStreamId=streamId||"";
    if(streamId)localStorage.setItem(streamKey,streamId);else localStorage.removeItem(streamKey);
-   if(level.dataset.code==="A/L"){selectedSubjectId=subject.value;localStorage.setItem(subjectKey,selectedSubjectId);}else{selectedSubjectId="";localStorage.removeItem(subjectKey);}
-   p={...p,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent,subject_stream_id:streamId};
+    p={...p,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent,subject_stream_id:streamId};
    selectedLevel=ls.find(x=>x.id===level.value)||selectedLevel;
    selectedGrade=selectedGrades.find(x=>x.id===grade.value)||selectedGrade;
    $("#education-summary").textContent=p.education_level+" · Grade "+p.grade+(streamId?" · "+stream.textContent:"");
@@ -244,9 +214,6 @@ async function initStudent(){
    const streamId=$("#education-stream").value||selectedStreamId;
    if(!streamId){$("#learning-tree").innerHTML='<div class="empty">Please select your A/L subject stream above.</div>';return;}
    chosen=chosen.filter(s=>s.stream_id===streamId);
-   const subjectId=$("#education-subject").value||selectedSubjectId;
-   if(!subjectId){$("#learning-tree").innerHTML='<div class="empty">Please select your A/L subject above.</div>';return;}
-   chosen=chosen.filter(s=>s.id===subjectId);
   }
   if(!chosen.length){$("#learning-tree").innerHTML='<div class="empty">No subjects are available for this selection yet.</div>';return;}
   if(activeSubjectViewId){
@@ -291,7 +258,7 @@ async function structureTab(){
  const c=$("#admin-content");if(!c)return;
  const {data:ls,error}=await supabase.from("education_levels").select("*").order("code");if(error)return msg(c,error.message,true);
  c.innerHTML=`<span class="eyebrow">STEP 1</span><h2>Education categories & grades</h2>
- <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label><label>New grade name<input id="new-grade" placeholder="e.g. Grade 11"></label><button class="btn primary" id="add-grade">Add grade</button></div><div id="grade-list" class="manage-list"></div>
+ <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label></div><div id="grade-list" class="manage-list"></div>
  <section id="stream-management"><hr><span class="eyebrow">STEP 2 · A/L ONLY</span><h2>Subject streams</h2><p class="muted">Add streams for the selected A/L grade, such as Physical Science, Biological Science or Commerce.</p>
  <div class="admin-form"><label>New subject stream<input id="new-stream" placeholder="e.g. Physical Science"></label><button class="btn primary" id="add-stream">Add subject stream</button></div><div id="stream-list" class="manage-list"></div></section>
  <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2>
@@ -347,15 +314,6 @@ async function structureTab(){
  gr.onchange=async()=>{stream.value="";sub.value="";await loadStreams();};
  stream.onchange=async()=>{sub.value="";await loadSubjects();};
  sub.onchange=loadLessons;
- $("#add-grade").onclick=async()=>{
-  try{const name=$("#new-grade").value.trim();if(!lv.value)throw Error("Please choose an education category.");if(!name)throw Error("Enter a grade name.");
-   const {data:existing,error:findError}=await supabase.from("grades").select("id,name,is_active").eq("level_id",lv.value);if(findError)throw findError;
-   const match=(existing||[]).find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
-   if(match){if(match.is_active)throw Error("This grade already exists in the selected category.");const {error}=await supabase.from("grades").update({is_active:true}).eq("id",match.id);if(error)throw error;msg($("#admin-msg"),"Existing grade reactivated.");}
-   else{const {error}=await supabase.from("grades").insert({level_id:lv.value,name,sort_order:0});if(error)throw error;msg($("#admin-msg"),"Grade added.");}
-   $("#new-grade").value="";await loadGrades();
-  }catch(e){msg($("#admin-msg"),e.code==="23505"?"This grade already exists in the selected category.":e.message,true);}
- };
  $("#add-stream").onclick=async()=>{
   try{if(!isAL())throw Error("Subject streams are only available for A/L.");if(!gr.value)throw Error("Please choose an A/L grade first.");
    const name=$("#new-stream").value.trim();if(!name)throw Error("Enter a subject stream name.");
