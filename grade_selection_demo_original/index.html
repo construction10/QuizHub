@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Grade Selection</title>
+<style>
+:root{--ink:#20213a;--muted:#777991;--purple:#7057e8;--purple2:#8c79f5;--line:#e9e8f2;--bg:#f7f7fc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(circle at 15% 10%,#eeeaff 0,transparent 32%),var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px}
+.card{width:min(100%,520px);background:#fff;border:1px solid #eeedf5;border-radius:24px;padding:34px;box-shadow:0 20px 60px #34305d12;animation:rise .65s ease both}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--purple),#a18fff);display:grid;place-items:center;color:white}
+h1{font-size:clamp(25px,5vw,32px);margin:28px 0 8px;letter-spacing:-.8px}.sub{color:var(--muted);line-height:1.6;margin:0 0 26px}
+label{display:block;font-weight:700;font-size:14px;margin:18px 0 9px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.level{border:1.5px solid var(--line);background:#fff;border-radius:15px;padding:17px 14px;text-align:left;cursor:pointer;transition:.22s ease;color:var(--ink)}
+.level:hover{border-color:#b8adff;transform:translateY(-2px)}.level.active{border-color:var(--purple);background:#f4f1ff;box-shadow:0 0 0 3px #7057e815}
+.level strong{display:block;font-size:19px;margin-bottom:4px}.level span{font-size:12px;color:var(--muted)}
+.grades{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.grade{border:1.5px solid var(--line);border-radius:12px;background:white;padding:13px 4px;font-size:16px;font-weight:750;cursor:pointer;transition:.2s}
+.grade:hover{border-color:#b8adff;transform:translateY(-2px)}.grade.active{background:var(--purple);color:white;border-color:var(--purple);box-shadow:0 7px 16px #7057e833}
+.grade-wrap{animation:fade .3s ease both}
+.hidden{display:none}.hint{font-size:12px;color:var(--muted);margin-top:10px}
+.confirm{width:100%;margin-top:25px;border:0;border-radius:13px;padding:15px;background:linear-gradient(100deg,var(--purple),var(--purple2));color:white;font-weight:750;font-size:15px;cursor:pointer;transition:.2s}
+.confirm:disabled{opacity:.4;cursor:not-allowed}.confirm:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 9px 20px #7057e833}
+.message{margin-top:17px;padding:13px;border-radius:12px;background:#effaf4;color:#187647;font-size:14px;display:none}
+@keyframes rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){.card{padding:25px 20px}.grades{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><div class="logo">Q</div><span>QUIZ PLATFORM</span></div>
+  <h1>Choose your study level</h1>
+  <p class="sub">Select O/L or A/L first. Then choose your grade to see the quizzes made for you.</p>
+
+  <label>1. Select your level</label>
+  <div class="levels">
+    <button class="level" data-level="ol"><strong>O/L</strong><span>Ordinary Level</span></button>
+    <button class="level" data-level="al"><strong>A/L</strong><span>Advanced Level</span></button>
+  </div>
+
+  <section id="gradeSection" class="grade-wrap hidden">
+    <label id="gradeLabel">2. Select your grade</label>
+    <div id="gradeOptions" class="grades"></div>
+    <p class="hint">You can change this later from your profile settings.</p>
+  </section>
+
+  <button id="continueBtn" class="confirm" disabled>Continue to dashboard</button>
+  <div id="message" class="message" role="status"></div>
+</main>
+<script>
+let selectedLevel = "";
+let selectedGrade = "";
+const levelButtons = document.querySelectorAll(".level");
+const section = document.getElementById("gradeSection");
+const options = document.getElementById("gradeOptions");
+const continueBtn = document.getElementById("continueBtn");
+const message = document.getElementById("message");
+
+levelButtons.forEach(button => button.addEventListener("click", () => {
+  selectedLevel = button.dataset.level;
+  selectedGrade = "";
+  message.style.display = "none";
+  levelButtons.forEach(item => item.classList.toggle("active", item === button));
+  const grades = selectedLevel === "ol" ? [6,7,8,9,10] : [12,13];
+  document.getElementById("gradeLabel").textContent =
+    `2. Select your ${selectedLevel === "ol" ? "O/L" : "A/L"} grade`;
+  options.innerHTML = "";
+  grades.forEach(grade => {
+    const chip = document.createElement("button");
+    chip.className = "grade";
+    chip.textContent = `Grade ${grade}`;
+    chip.addEventListener("click", () => {
+      selectedGrade = String(grade);
+      options.querySelectorAll(".grade").forEach(item =>
+        item.classList.toggle("active", item === chip));
+      continueBtn.disabled = false;
+      message.style.display = "none";
+    });
+    options.appendChild(chip);
+  });
+  section.classList.remove("hidden");
+  continueBtn.disabled = true;
+}));
+
+continueBtn.addEventListener("click", () => {
+  if (!selectedLevel || !selectedGrade) return;
+  const levelName = selectedLevel === "ol" ? "O/L" : "A/L";
+  message.textContent = `Demo selection saved: ${levelName} – Grade ${selectedGrade}. Supabase connection will be added later.`;
+  message.style.display = "block";
+});
+</script>
+</body>
+</html>

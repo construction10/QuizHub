@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>QuizHub | Sign Up</title><link rel="stylesheet" href="css/style.css"></head>
+<body class="auth-page"><main class="auth-card">
+<a class="brand" href="index.html">Quiz<span>Hub</span></a><p class="eyebrow">GET STARTED</p><h1>Create your account</h1><p class="muted">Join QuizHub and start practising.</p>
+<form id="signup-form">
+<label>Full name<input id="signup-name" type="text" placeholder="Your name" required></label>
+<label>Email address<input id="signup-email" type="email" placeholder="you@example.com" required></label>
+<label>Password<input id="signup-password" type="password" minlength="6" placeholder="At least 6 characters" required></label>
+<label>Confirm password<input id="signup-confirm" type="password" minlength="6" placeholder="Re-enter password" required></label>
+<label>Education level<select id="signup-level" required><option value="">Choose O/L or A/L</option><option value="O/L">O/L – Ordinary Level</option><option value="A/L">A/L – Advanced Level</option></select></label>
+<label>Grade<select id="signup-grade" required disabled><option value="">First choose your level</option></select></label>
+<button class="btn primary full" type="submit">Create account</button>
+</form><p class="auth-footer">Already have an account? <a href="index.html">Sign in</a></p>
+<p class="demo-note">Your account is created with Supabase Auth. Confirm your email if requested.</p>
+</main><script type="module" src="js/app.js"></script></body></html>

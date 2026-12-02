@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>QuizHub | Student Dashboard</title><link rel="stylesheet" href="css/style.css"></head>
+<body><header class="topbar"><a class="brand" href="student-dashboard.html">Quiz<span>Hub</span></a><nav><a class="active" href="student-dashboard.html">Dashboard</a><a href="quiz.html">Quizzes</a><a href="#history">My results</a></nav><a class="btn outline small" href="index.html" data-logout>Log out</a></header>
+<main class="container"><section class="welcome"><div><p class="eyebrow">STUDENT DASHBOARD</p><h1>Hello, Student! 👋</h1><p class="muted">Ready to improve your knowledge today?</p></div><div class="pill" id="student-level-pill">Level: Not selected</div></section>
+<section class="panel" style="margin:24px 0;padding:22px;border:1px solid #e4e8ef;border-radius:14px;background:#fff">
+<h2 style="margin-top:0">My Education Profile</h2><p class="muted">Change your O/L or A/L level and grade at any time. Your previous quiz results will remain saved.</p>
+<form id="profile-form" class="profile-form">
+<label>Education level<select id="profile-level" required><option value="O/L">O/L – Ordinary Level</option><option value="A/L">A/L – Advanced Level</option></select></label>
+<label>Grade<select id="profile-grade" required></select></label>
+<button class="btn primary" type="submit">Save changes</button><p id="profile-feedback" class="feedback" aria-live="polite"></p>
+</form></section>
+<section class="stats"><article class="stat"><span>Total quizzes</span><strong>12</strong><small>Available practice</small></article><article class="stat"><span>Average score</span><strong>78%</strong><small>Your overall average</small></article><article class="stat"><span>Highest score</span><strong>96%</strong><small>Personal best</small></article></section>
+<section class="section-head"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Available quizzes</h2></div><a href="quiz.html">View all →</a></section>
+<section class="quiz-grid"><article class="quiz-card"><span class="tag">PHYSICS</span><h3>Mechanics – Basic Concepts</h3><p class="muted">10 questions · 15 minutes</p><a class="btn primary" href="quiz.html">Start quiz</a></article><article class="quiz-card"><span class="tag">PHYSICS</span><h3>Waves and Oscillations</h3><p class="muted">15 questions · 20 minutes</p><a class="btn primary" href="quiz.html">Start quiz</a></article><article class="quiz-card"><span class="tag">PHYSICS</span><h3>Electricity – Revision</h3><p class="muted">12 questions · 18 minutes</p><a class="btn primary" href="quiz.html">Start quiz</a></article></section>
+<section id="history" class="section-head"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Recent results</h2></div></section>
+<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Status</th></tr></thead><tbody><tr><td>Mechanics – Intro</td><td>Nov 28, 2026</td><td>8/10 (80%)</td><td><span class="status">Completed</span></td></tr><tr><td>Measurements</td><td>Nov 25, 2026</td><td>9/10 (90%)</td><td><span class="status">Completed</span></td></tr></tbody></table></div>
+<p class="demo-note">Your account and education profile are connected to Supabase. Quiz cards and result rows are still sample content.</p></main><script type="module" src="js/app.js"></script></body></html>
