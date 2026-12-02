@@ -310,7 +310,19 @@ async function initStudent(){
   }
  }
  $("#learning-tree").addEventListener("click",async e=>{const back=e.target.closest("[data-subject-back]"),open=e.target.closest("[data-open-subject]");if(back){activeSubjectViewId="";await loadTree();return;}if(open){activeSubjectViewId=open.dataset.openSubject;await loadTree();}});
- async function loadHistory(){const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);if(error){$("#history-list").textContent=error.message;return;}$("#history-list").innerHTML=data?.length?`<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>${data.map(a=>`<tr><td>${esc(a.quizzes?.title||"Quiz")}</td><td>${new Date(a.completed_at).toLocaleDateString()}</td><td>${a.score}/${a.total_marks}</td><td>${a.percentage}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Your completed quizzes will appear here.</div>';}
+ async function loadHistory(){
+  const host=$("#history-list");
+  const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);
+  if(error){host.textContent=error.message;return;}
+  const attempts=data||[];
+  if(!attempts.length){host.innerHTML='<div class="empty">Your completed quizzes will appear here.</div>';return;}
+  const scoreOf=a=>Number(a.score)||0,totalOf=a=>Number(a.total_marks)||0;
+  const percentOf=a=>Math.max(0,Math.min(100,a.percentage!==null&&a.percentage!==undefined&&Number.isFinite(Number(a.percentage))?Number(a.percentage):(totalOf(a)?scoreOf(a)/totalOf(a)*100:0)));
+  const average=attempts.reduce((sum,a)=>sum+percentOf(a),0)/attempts.length,best=Math.max(...attempts.map(percentOf)),recent=attempts.slice(0,6).reverse();
+  const bars=recent.map(a=>{const value=percentOf(a),date=a.completed_at?new Date(a.completed_at):null,label=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString(undefined,{day:"numeric",month:"short"}):"Quiz";return '<div class="history-chart-column" style="--bar-height:'+Math.max(5,value)+'%"><span class="history-chart-value">'+Math.round(value)+'%</span><div class="history-chart-track"><i></i></div><small>'+esc(label)+'</small></div>';}).join("");
+  const rows=attempts.slice(0,5).map(a=>'<tr><td>'+esc(a.quizzes?.title||"Quiz")+'</td><td>'+(a.completed_at?new Date(a.completed_at).toLocaleDateString():"—")+'</td><td>'+scoreOf(a)+'/'+totalOf(a)+'</td><td><span class="history-result-pill">'+Math.round(percentOf(a))+'%</span></td></tr>').join("");
+  host.innerHTML='<div class="history-analysis"><div class="history-summary-grid"><article class="history-summary-card"><span>Recent attempts</span><strong>'+attempts.length+'</strong><small>Latest activity</small></article><article class="history-summary-card"><span>Average score</span><strong>'+Math.round(average)+'%</strong><small>Across recent quizzes</small></article><article class="history-summary-card"><span>Best score</span><strong>'+Math.round(best)+'%</strong><small>Your personal best</small></article></div><section class="history-chart-panel"><div class="history-chart-heading"><div><b>Score trend</b><small>Last '+recent.length+' quizzes</small></div><span class="history-chart-legend"><i></i> Score</span></div><div class="history-chart" role="img" aria-label="Recent quiz scores shown as a bar chart">'+bars+'</div></section><div class="history-recent-heading"><b>Recent results</b><span>Latest 5</span></div><div class="table-wrap history-table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+ }
  async function loadAnalytics(){
   const host=$("#analytics-content");if(!host)return;
   host.innerHTML='<div class="empty">Updating your analytics…</div>';
