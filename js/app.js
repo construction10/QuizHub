@@ -107,7 +107,7 @@ async function initStudent(){
  <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><label>Education category<select id="p-level">${ls.map(x=>`<option value="${x.id}" data-code="${x.code}" ${x.id===lv?.id?"selected":""}>${esc(x.code)} — ${esc(x.name)}</option>`).join("")}</select></label><label>Grade<select id="p-grade">${options(gs,gs.find(x=>x.name===p.grade)?.id)}</select></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
  <section class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></section>
  <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div>
- <section class="glass"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Quiz history</h2></div></div><div id="history-list">Loading results…</div></section>`;
+ <section class="glass" id="history"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Quiz history</h2></div></div><div id="history-list">Loading results…</div></section>`;
  $("#toggle-profile").onclick=()=>$("#profile-form").classList.toggle("hidden");
  async function refreshGrades(){const id=$("#p-level").value;const arr=await grades(id);$("#p-grade").innerHTML=options(arr);return arr;}
  $("#p-level").onchange=refreshGrades;
