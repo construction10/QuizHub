@@ -53,4 +53,4 @@ The migration preserves existing profiles and removes the old fixed-grade constr
 
 ## Current scope
 
-This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request and password update page are included. Email-change confirmation UX, profile-picture storage, rich question media, question editing, and detailed analytics are not part of this first migration.
+This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request and password update page are included. Email-change confirmation UX, profile-picture storage, rich question media, and detailed analytics are not part of this first migration. Quiz and question editing/deletion controls are available in the admin panel.
