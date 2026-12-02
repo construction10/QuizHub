@@ -37,9 +37,19 @@ cross join (values
 where el.code=v.level_code
 on conflict(level_id,name) do nothing;
 
+create table if not exists public.subject_streams (
+ id uuid primary key default gen_random_uuid(),
+ grade_id uuid not null references public.grades(id) on delete cascade,
+ name text not null,
+ is_active boolean not null default true,
+ created_at timestamptz not null default now(),
+ unique(grade_id,name)
+);
+
 create table if not exists public.subjects (
  id uuid primary key default gen_random_uuid(),
  grade_id uuid not null references public.grades(id) on delete cascade,
+ stream_id uuid references public.subject_streams(id) on delete set null,
  name text not null,
  description text,
  sort_order int not null default 0,
@@ -47,6 +57,13 @@ create table if not exists public.subjects (
  created_at timestamptz not null default now(),
  unique(grade_id,name)
 );
+
+-- Upgrade existing installations without deleting any subjects, lessons or quizzes.
+alter table public.subjects add column if not exists stream_id uuid references public.subject_streams(id) on delete set null;
+alter table public.subjects drop constraint if exists subjects_grade_id_name_key;
+create unique index if not exists subjects_ol_grade_name_unique on public.subjects(grade_id,lower(name)) where stream_id is null;
+create unique index if not exists subjects_al_grade_stream_name_unique on public.subjects(grade_id,stream_id,lower(name)) where stream_id is not null;
+
 create table if not exists public.lessons (
  id uuid primary key default gen_random_uuid(),
  subject_id uuid not null references public.subjects(id) on delete cascade,
@@ -94,6 +111,7 @@ create table if not exists public.profiles (
  updated_at timestamptz not null default now()
 );
 alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists subject_stream_id uuid references public.subject_streams(id) on delete set null;
 
 alter table public.profiles drop constraint if exists profiles_grade_matches_level;
 
@@ -167,7 +185,8 @@ begin
    join public.profiles p on p.id=auth.uid()
    join public.education_levels el on el.id=g.level_id
    where q.id=p_quiz_id and q.is_published and l.is_published and s.is_active and g.is_active
-   and el.is_active and p.education_level=el.code and p.grade=g.name) then
+   and el.is_active and p.education_level=el.code and p.grade=g.name
+   and (s.stream_id is null or s.stream_id=p.subject_stream_id)) then
    raise exception 'This quiz is not available for your selected education profile.';
  end if;
  insert into public.quiz_attempts(user_id,quiz_id) values(auth.uid(),p_quiz_id) returning id into v_attempt;
@@ -197,12 +216,13 @@ create or replace view public.student_quiz_options as
  join public.education_levels e on e.id=g.level_id
  join public.profiles p on p.id=auth.uid()
  where z.is_published and l.is_published and s.is_active and g.is_active and e.is_active
-   and p.education_level=e.code and p.grade=g.name;
+   and p.education_level=e.code and p.grade=g.name
+   and (s.stream_id is null or s.stream_id=p.subject_stream_id);
 grant select on public.student_quiz_options to authenticated;
 
 -- Enable RLS and establish least-privilege policies.
 do $$ declare t text; begin
- foreach t in array array['education_levels','grades','subjects','lessons','quizzes','questions','options','profiles','user_roles','quiz_attempts','attempt_answers']
+ foreach t in array array['education_levels','grades','subject_streams','subjects','lessons','quizzes','questions','options','profiles','user_roles','quiz_attempts','attempt_answers']
  loop execute format('alter table public.%I enable row level security',t); end loop;
 end $$;
 
@@ -232,6 +252,8 @@ drop policy if exists "read_active_or_admin" on public.education_levels;
 create policy "read_active_or_admin" on public.education_levels for select to authenticated using(is_active or public.is_quizhub_admin());
 drop policy if exists "read_active_or_admin" on public.grades;
 create policy "read_active_or_admin" on public.grades for select to authenticated using(is_active or public.is_quizhub_admin());
+drop policy if exists "read_active_or_admin" on public.subject_streams;
+create policy "read_active_or_admin" on public.subject_streams for select to authenticated using(is_active or public.is_quizhub_admin());
 drop policy if exists "read_active_or_admin" on public.subjects;
 create policy "read_active_or_admin" on public.subjects for select to authenticated using(is_active or public.is_quizhub_admin());
 drop policy if exists "read_active_or_admin" on public.lessons;
@@ -250,10 +272,11 @@ create policy "read_active_or_admin" on public.questions for select to authentic
   where q.id=questions.quiz_id and q.is_published and l.is_published
     and s.is_active and g.is_active and e.is_active
     and p.education_level=e.code and p.grade=g.name
+    and (s.stream_id is null or s.stream_id=p.subject_stream_id)
  )
 );
 do $$ declare t text; begin
- foreach t in array array['education_levels','grades','subjects','lessons','quizzes','questions']
+ foreach t in array array['education_levels','grades','subject_streams','subjects','lessons','quizzes','questions']
  loop
   execute format('drop policy if exists "admin_manage" on public.%I',t);
   execute format('create policy "admin_manage" on public.%I for all to authenticated using (public.is_quizhub_admin()) with check (public.is_quizhub_admin())',t);
