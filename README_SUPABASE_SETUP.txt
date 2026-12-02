@@ -17,10 +17,12 @@ This build upgrades the existing QuizHub frontend while keeping its Supabase pro
 ## Before deploying
 
 1. Make a backup of your current Supabase project (at least export the current SQL/schema).
-2. In Supabase Dashboard → SQL Editor, run `SUPABASE_SETUP.sql`.
+2. In Supabase Dashboard → SQL Editor, run the updated `SUPABASE_SETUP.sql`. This also grants anonymous visitors read-only access to active O/L/A/L categories and grades so the signup form can load before login.
 3. In Supabase → Authentication → URL Configuration, keep your existing Site URL and add:
    `https://construction10.github.io/QuizHub/`
-   as an allowed Redirect URL. Do not replace your existing settings if they already work.
+   as an allowed Redirect URL. Also add:
+   `https://construction10.github.io/QuizHub/reset-password.html`
+   as an allowed Redirect URL for password recovery. Do not replace your existing settings if they already work.
 4. Upload the contents of this folder to the existing GitHub repository's `main` branch (keep the `css` and `js` folders).
 5. Open `https://construction10.github.io/QuizHub/` and sign in with your existing student account.
 
