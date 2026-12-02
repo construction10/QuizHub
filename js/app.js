@@ -5,7 +5,6 @@ const $$ = (s,root=document)=>[...root.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const msg = (el,t,bad=false)=>{if(el){el.textContent=t;el.className="notice "+(bad?"error":"success");}};
 async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
-async function isAdmin(){const {data,error}=await supabase.from("user_roles").select("role").maybeSingle();return !error&&data?.role==="admin";}
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
 $$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
 async function profile(user){const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;return data||{full_name:user.user_metadata?.full_name||"",education_level:user.user_metadata?.education_level||"O/L",grade:user.user_metadata?.grade||""};}
@@ -13,15 +12,80 @@ async function levels(){const {data,error}=await supabase.from("education_levels
 async function grades(levelId){const {data,error}=await supabase.from("grades").select("*").eq("level_id",levelId).eq("is_active",true).order("sort_order").order("name");if(error)throw error;return data||[];}
 function options(items,selected="",placeholder="Choose…"){return `<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}" data-name="${esc(x.name||x.title||x.code)}" data-code="${esc(x.code||"")}" ${x.id===selected?"selected":""}>${esc(x.name||x.title||x.code)}</option>`).join("");}
 async function initAuth(){
- const form=$("#login-form"); if(form)form.addEventListener("submit",async e=>{e.preventDefault();const b=$("button[type=submit]",form);b.disabled=true;try{const {error}=await supabase.auth.signInWithPassword({email:$("#login-email").value.trim(),password:$("#login-password").value});if(error)throw error;location.href="student-dashboard.html"}catch(x){msg($("#auth-message"),x.message,true)}finally{b.disabled=false}});
- const sf=$("#signup-form");if(sf){const lv=$("#signup-level"),gr=$("#signup-grade");try{const ls=await levels();lv.innerHTML='<option value="">Choose level</option>'+ls.map(x=>`<option value="${x.id}" data-code="${x.code}">${esc(x.code)} — ${esc(x.name)}</option>`).join("");}catch(e){msg($("#signup-message"),e.message,true)}
- lv.addEventListener("change",async()=>{const gs=await grades(lv.value);gr.innerHTML=options(gs);gr.disabled=!gs.length;});
- sf.addEventListener("submit",async e=>{e.preventDefault();const b=$("button[type=submit]",sf);b.disabled=true;try{if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");const {data,error}=await supabase.auth.signUp({email:$("#signup-email").value.trim(),password:$("#signup-password").value,options:{data:{full_name:$("#signup-name").value.trim(),education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});if(error)throw error;
- if(data.user){const {error:pe}=await supabase.from("profiles").upsert({id:data.user.id,full_name:$("#signup-name").value.trim(),education_level:lv.selectedOptions[0]?.dataset?.code,grade:gr.selectedOptions[0]?.dataset?.name,updated_at:new Date().toISOString()});if(pe)console.warn(pe.message);}
- msg($("#signup-message"),data.session?"Account created. Redirecting…":"Account created. Check your email, then sign in.");if(data.session)setTimeout(()=>location.href="student-dashboard.html",700);
- }catch(x){msg($("#signup-message"),x.message,true)}finally{b.disabled=false}});
+ const form=$("#login-form");
+ if(form)form.addEventListener("submit",async e=>{
+  e.preventDefault();const b=$("button[type=submit]",form);b.disabled=true;
+  try{
+   const email=$("#login-email").value.trim();
+   const {error}=await supabase.auth.signInWithPassword({email,password:$("#login-password").value});
+   if(error)throw error;
+   location.href="student-dashboard.html";
+  }catch(x){msg($("#auth-message"),x.message||"Unable to sign in. Please check your email and password.",true);}
+  finally{b.disabled=false;}
+ });
+ const sf=$("#signup-form");
+ if(sf){
+  const lv=$("#signup-level"),gr=$("#signup-grade"),submit=$("button[type=submit]",sf);
+  gr.disabled=true;
+  try{
+   const ls=await levels();
+   if(!ls.length)throw Error("No active education categories were found. Please contact the site administrator.");
+   lv.innerHTML='<option value="">Choose level</option>'+ls.map(x=>`<option value="${x.id}" data-code="${esc(x.code)}">${esc(x.code)} — ${esc(x.name)}</option>`).join("");
+   submit.disabled=false;
+  }catch(e){msg($("#signup-message"),"Cannot load O/L and A/L categories. The database permissions need to be fixed. "+e.message,true);submit.disabled=true;}
+  lv.addEventListener("change",async()=>{
+   gr.innerHTML='<option value="">Loading grades…</option>';gr.disabled=true;
+   try{if(!lv.value)throw Error("Choose your education category.");const gs=await grades(lv.value);gr.innerHTML=options(gs,"","Choose grade");gr.disabled=!gs.length;if(!gs.length)msg($("#signup-message"),"No grades have been added for this category yet.",true);}
+   catch(e){gr.innerHTML='<option value="">Unable to load grades</option>';msg($("#signup-message"),"Could not load grades: "+e.message,true);}
+  });
+  sf.addEventListener("submit",async e=>{
+   e.preventDefault();const b=$("button[type=submit]",sf);if(b.disabled)return;b.disabled=true;
+   try{
+    if(!lv.value||!gr.value)throw Error("Please select your education category and grade.");
+    if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");
+    const fullName=$("#signup-name").value.trim(),email=$("#signup-email").value.trim();
+    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});
+    if(error)throw error;
+    if(!data.user)throw Error("The account could not be created. Please try again.");
+    if(data.session){
+     const {error:pe}=await supabase.from("profiles").upsert({id:data.user.id,full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name,updated_at:new Date().toISOString()});
+     if(pe)console.warn("Profile upsert warning; the database signup trigger should create the profile:",pe.message);
+     msg($("#signup-message"),"Account created successfully. Redirecting to your dashboard…");
+     setTimeout(()=>location.href="student-dashboard.html",900);
+    }else{
+     msg($("#signup-message"),"Account created. Please check your email (including Spam) and confirm your email address, then return here to sign in.");
+     b.disabled=false;
+    }
+   }catch(x){msg($("#signup-message"),x.message||"Account creation failed. Please try again.",true);b.disabled=false;}
+  });
  }
- const rf=$("#reset-form");if(rf)rf.addEventListener("submit",async e=>{e.preventDefault();try{const {error}=await supabase.auth.resetPasswordForEmail($("#reset-email").value.trim(),{redirectTo:location.origin+location.pathname.replace(/[^/]*$/,"")+"index.html"});if(error)throw error;msg($("#reset-message"),"If the account exists, a reset email has been sent.");}catch(x){msg($("#reset-message"),x.message,true)}});
+ const rf=$("#reset-form");
+ if(rf)rf.addEventListener("submit",async e=>{
+  e.preventDefault();const b=$("button[type=submit]",rf);b.disabled=true;
+  try{
+   const redirectTo=new URL("reset-password.html",location.href).href;
+   const {error}=await supabase.auth.resetPasswordForEmail($("#reset-email").value.trim(),{redirectTo});
+   if(error)throw error;
+   msg($("#reset-message"),"If the account exists, a password reset link has been sent. Check your inbox and Spam folder.");
+  }catch(x){msg($("#reset-message"),x.message,true);}
+  finally{b.disabled=false;}
+ });
+ const pf=$("#update-password-form");
+ if(pf){
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error||!session){msg($("#password-message"),"This reset link is invalid or has expired. Please request a new password reset link.",true);$("button[type=submit]",pf).disabled=true;}
+  pf.addEventListener("submit",async e=>{
+   e.preventDefault();const b=$("button[type=submit]",pf);b.disabled=true;
+   try{
+    const password=$("#new-password").value;
+    if(password.length<6)throw Error("Use at least 6 characters for your new password.");
+    if(password!==$("#confirm-new-password").value)throw Error("Passwords do not match.");
+    const {error:ue}=await supabase.auth.updateUser({password});if(ue)throw ue;
+    msg($("#password-message"),"Password updated successfully. Redirecting to sign in…");
+    await supabase.auth.signOut();setTimeout(()=>location.href="index.html",1000);
+   }catch(x){msg($("#password-message"),x.message,true);b.disabled=false;}
+  });
+ }
 }
 async function initStudent(){
  const root=$("#student-app");if(!root)return;
@@ -59,14 +123,14 @@ async function initQuiz(){
  const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
  const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
  const ids=questions.map(x=>x.id);const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
- root.innerHTML=`<section class="glass quiz-heading"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${q.duration_minutes}:00</span></section><form id="attempt-form"><div id="question-list"></div><button class="btn primary submit-quiz">Submit quiz</button></form><div id="quiz-result"></div>`;
+ root.innerHTML=`<section class="glass quiz-heading"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${q.duration_minutes}:00</span></section><form id="attempt-form" novalidate><div id="question-list"></div><button class="btn primary submit-quiz">Submit quiz</button></form><div id="quiz-result"></div>`;
  $("#question-list").innerHTML=questions.map((x,i)=>`<article class="glass question-card"><div class="question-meta">QUESTION ${i+1} OF ${questions.length} <span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2>${(opts||[]).filter(o=>o.question_id===x.id).map(o=>`<label class="answer-option"><input type="radio" name="${x.id}" value="${o.id}" required><span>${esc(o.option_text)}</span></label>`).join("")}</article>`).join("");
  let left=q.duration_minutes*60;const timer=setInterval(()=>{left=Math.max(0,left-1);$("#timer").textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0){clearInterval(timer);$("#attempt-form").requestSubmit();}},1000);
  $("#attempt-form").onsubmit=async e=>{e.preventDefault();clearInterval(timer);const b=$(".submit-quiz");b.disabled=true;const answers={};questions.forEach(x=>{const a=$(`input[name="${x.id}"]:checked`);if(a)answers[x.id]=a.value;});try{const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers});if(error)throw error;$("#quiz-result").innerHTML=`<section class="glass result-card"><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p>Your result has been saved to your account.</p><a class="btn primary" href="student-dashboard.html">Back to dashboard</a></section>`;$("#attempt-form").classList.add("hidden");}catch(x){msg($("#quiz-result"),x.message,true);b.disabled=false;}};
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
 async function initAdmin(){
- const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re||role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
+ const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re)throw re;if(role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
  root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
  <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button></aside>
  <section class="glass admin-content" id="admin-content"></section></div>`;
