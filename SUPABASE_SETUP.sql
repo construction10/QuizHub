@@ -64,6 +64,24 @@ alter table public.subjects drop constraint if exists subjects_grade_id_name_key
 create unique index if not exists subjects_ol_grade_name_unique on public.subjects(grade_id,lower(name)) where stream_id is null;
 create unique index if not exists subjects_al_grade_stream_name_unique on public.subjects(grade_id,stream_id,lower(name)) where stream_id is not null;
 
+-- Keep legacy A/L subjects, lessons and quizzes accessible after stream support is enabled.
+-- They are grouped under a clearly named stream until the administrator assigns new stream-specific subjects.
+insert into public.subject_streams(grade_id,name)
+select g.id,'Existing subjects'
+from public.grades g
+join public.education_levels el on el.id=g.level_id
+where el.code='A/L'
+  and exists(select 1 from public.subjects s where s.grade_id=g.id and s.stream_id is null)
+on conflict(grade_id,name) do nothing;
+
+update public.subjects s
+set stream_id=st.id
+from public.grades g
+join public.education_levels el on el.id=g.level_id
+join public.subject_streams st on st.grade_id=g.id and st.name='Existing subjects'
+where s.grade_id=g.id and s.stream_id is null and el.code='A/L';
+
+
 create table if not exists public.lessons (
  id uuid primary key default gen_random_uuid(),
  subject_id uuid not null references public.subjects(id) on delete cascade,
