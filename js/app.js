@@ -151,8 +151,10 @@ async function initStudent(){
   <section class="profile-modal glass" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
    <header class="profile-modal-header"><div><span class="eyebrow">YOUR ACCOUNT</span><h2 id="profile-modal-title">Profile settings</h2><p class="muted">Manage your QuizHub profile and learning details.</p></div><button type="button" class="profile-modal-close" id="close-profile-modal" aria-label="Close">×</button></header>
    <div class="profile-modal-body">
-    <section class="profile-avatar-editor"><div class="profile-avatar-preview" id="profile-avatar-preview"></div><div><strong id="profile-display-name">${esc(p.full_name||"Student")}</strong><span>${esc(user.email||"")}</span><label class="btn ghost avatar-upload-label" for="profile-avatar-file">Change photo</label><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>JPG, PNG or WEBP · up to 3 MB</small></div></section>
+    <section class="profile-avatar-editor"><div class="profile-avatar-preview" id="profile-avatar-preview"></div><div><strong id="profile-display-name">${esc(p.full_name||"Student")}</strong><span>${esc(user.email||"")}</span><div class="profile-avatar-actions"><label class="btn ghost avatar-upload-label" for="profile-avatar-file">Change photo</label><button class="btn ghost remove-avatar-btn" type="button" id="remove-profile-avatar" >Remove photo</button><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>JPG, PNG or WEBP · up to 3 MB</small></div></div></section>
     <section class="profile-modal-section"><span class="eyebrow">PERSONAL INFORMATION</span><form id="profile-form" class="profile-grid"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required maxlength="80"></label><label>Email address<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message" aria-live="polite"></span></div></form></section>
+
+    <section class="profile-modal-section profile-account-links"><span class="eyebrow">QUICK LINKS</span><div class="profile-account-actions"><a class="btn ghost" href="admin-dashboard.html">Admin</a><button class="btn ghost" type="button" id="profile-logout">Log out</button></div></section>
 
     <section class="profile-modal-section"><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3><form id="profile-password-form" class="profile-grid"><label>New password<input id="profile-new-password" type="password" minlength="6" autocomplete="new-password" required></label><label>Confirm new password<input id="profile-confirm-password" type="password" minlength="6" autocomplete="new-password" required></label><div class="form-end"><button class="btn ghost">Update password</button><span id="profile-password-message" aria-live="polite"></span></div></form></section>
    </div>
@@ -171,6 +173,17 @@ async function initStudent(){
  const openProfile=()=>{modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("profile-modal-open");};
  const closeProfile=()=>{modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("profile-modal-open");};
  avatarButton?.addEventListener("click",openProfile);
+ $("#profile-logout").addEventListener("click",logout);
+ $("#remove-profile-avatar").addEventListener("click",async()=>{
+  if(!p.avatar_url)return toast("There is no profile photo to remove.","error");
+  const button=$("#remove-profile-avatar");button.disabled=true;
+  try{
+   const {error}=await supabase.from("profiles").update({avatar_url:null,updated_at:new Date().toISOString()}).eq("id",user.id);
+   if(error)throw error;
+   p={...p,avatar_url:null};paintAvatar();toast("Profile photo removed.");
+  }catch(x){toast(x.message||"Could not remove profile photo.","error");}
+  finally{button.disabled=false;}
+ });
  $("#close-profile-modal").onclick=closeProfile;
  modal.addEventListener("click",e=>{if(e.target===modal)closeProfile();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))closeProfile();});
