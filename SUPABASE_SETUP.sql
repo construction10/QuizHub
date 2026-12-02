@@ -310,8 +310,8 @@ create policy "attempt_answers_own_read" on public.attempt_answers for select to
 
 grant usage on schema public to authenticated;
 grant select,insert,update on public.profiles to authenticated;
-grant select on public.education_levels,public.grades,public.subjects,public.lessons,public.quizzes,public.questions,public.quiz_attempts,public.attempt_answers,public.user_roles to authenticated;
-grant insert,update,delete on public.education_levels,public.grades,public.subjects,public.lessons,public.quizzes,public.questions,public.options to authenticated;
+grant select on public.education_levels,public.grades,public.subject_streams,public.subjects,public.lessons,public.quizzes,public.questions,public.quiz_attempts,public.attempt_answers,public.user_roles to authenticated;
+grant insert,update,delete on public.education_levels,public.grades,public.subject_streams,public.subjects,public.lessons,public.quizzes,public.questions,public.options to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
 grant execute on function public.submit_quiz_attempt(uuid,jsonb) to authenticated;
 grant execute on function public.is_quizhub_admin() to authenticated;
