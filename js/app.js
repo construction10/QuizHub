@@ -276,14 +276,21 @@ async function initStudent(){
   finally{b.disabled=false;}
  };
  let activeSubjectViewId="";
+ // Keep grade and subject data already loaded for this session so opening/backing out of a subject
+ // does not repeat the same Supabase requests.
+ const subjectCache=new Map();
  async function loadTree(){
   const level=ls.find(x=>x.id===$("#education-level").value);
-  const gradeName=$("#education-grade").selectedOptions[0]?.dataset.name||$("#education-grade").selectedOptions[0]?.textContent;
-  if(!level||!gradeName){$("#learning-tree").innerHTML='<div class="empty">Please choose your education category and grade above.</div>';return;}
-  const {data:g,error}=await supabase.from("grades").select("*").eq("level_id",level.id).eq("name",gradeName).eq("is_active",true).maybeSingle();if(error)throw error;
+  const gradeId=$("#education-grade").value;
+  if(!level||!gradeId){$("#learning-tree").innerHTML='<div class="empty">Please choose your education category and grade above.</div>';return;}
+  const g=selectedGrades.find(x=>x.id===gradeId);
   if(!g){$("#learning-tree").innerHTML='<div class="empty">No learning content has been added for this grade yet.</div>';return;}
-  const {data:ss,error:se}=await supabase.from("subjects").select("*").eq("grade_id",g.id).eq("is_active",true).order("sort_order");if(se)throw se;
-  let chosen=ss||[];
+  let ss=subjectCache.get(g.id);
+  if(!ss){
+   const {data,error}=await supabase.from("subjects").select("*").eq("grade_id",g.id).eq("is_active",true).order("sort_order");if(error)throw error;
+   ss=data||[];subjectCache.set(g.id,ss);
+  }
+  let chosen=ss;
   if(level.code==="A/L"){
    const streamId=$("#education-stream").value||selectedStreamId;
    if(!streamId){$("#learning-tree").innerHTML='<div class="empty">Please select your A/L subject stream above.</div>';return;}
