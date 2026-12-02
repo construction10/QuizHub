@@ -58,3 +58,24 @@ html[data-theme="dark"] .theme-toggle { color:#e6edff !important; background:#26
   .theme-toggle { min-height:38px; padding:8px 10px; font-size:11px; }
   .auth-page .theme-toggle { top:12px; right:12px; }
 }
+
+
+/* Smooth, lightweight transitions when switching between light and dark themes. */
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+html, body {
+  transition: background-color .32s ease, color .32s ease;
+}
+body, body * {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: .32s;
+  transition-timing-function: ease;
+}
+.theme-toggle {
+  transition: color .24s ease, background-color .24s ease, border-color .24s ease, box-shadow .24s ease, transform .18s ease;
+}
+.theme-toggle:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  html, body, body *, .theme-toggle { transition-duration: .01ms !important; }
+  .theme-toggle:active { transform: none; }
+}
