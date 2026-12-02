@@ -205,3 +205,35 @@
 @media (prefers-reduced-motion: reduce) {
   #learning-tree .subject-detail-view { animation: none !important; }
 }
+
+/* Mobile profile interaction: prevent sticky touch-hover scaling and soften the sheet entrance. */
+@media screen and (max-width:760px) {
+  #profile-avatar-trigger {
+    transition: background-color .18s ease, box-shadow .18s ease !important;
+    transform: none !important;
+  }
+  #profile-avatar-trigger:hover,
+  #profile-avatar-trigger:active {
+    transform: none !important;
+  }
+  #profile-modal.profile-modal-backdrop.is-open {
+    animation: mobileProfileBackdrop .22s ease-out both !important;
+  }
+  #profile-modal.profile-modal-backdrop.is-open .profile-modal {
+    animation: mobileProfileSheet .26s cubic-bezier(.22,.72,.25,1) both !important;
+  }
+}
+@keyframes mobileProfileBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes mobileProfileSheet {
+  from { opacity: .98; transform: translate3d(0,12px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #profile-modal.profile-modal-backdrop.is-open,
+  #profile-modal.profile-modal-backdrop.is-open .profile-modal {
+    animation: none !important;
+  }
+}
