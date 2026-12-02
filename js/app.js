@@ -123,7 +123,14 @@ async function initStudent(){
  }
  async function showQuizzes(lessonId){const {data,error}=await supabase.from("quizzes").select("*").eq("lesson_id",lessonId).eq("is_published",true);if(error)return;const lesson=$(`[data-lesson="${lessonId}"]`).closest(".subject-card");let panel=lesson.querySelector(".quiz-list");if(!panel){panel=document.createElement("div");panel.className="quiz-list";lesson.append(panel);}panel.innerHTML=(data||[]).map(q=>`<div class="quiz-row"><div><b>${esc(q.title)}</b><small>${q.duration_minutes} minutes</small></div><a class="btn primary small" href="quiz.html?id=${q.id}">Start quiz</a></div>`).join("")||'<p class="muted">No published quizzes in this lesson yet.</p>';}
  async function loadHistory(){const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);if(error){$("#history-list").textContent=error.message;return;}$("#history-list").innerHTML=data?.length?`<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>${data.map(a=>`<tr><td>${esc(a.quizzes?.title||"Quiz")}</td><td>${new Date(a.completed_at).toLocaleDateString()}</td><td>${a.score}/${a.total_marks}</td><td>${a.percentage}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Your completed quizzes will appear here.</div>';}
- await loadTree();await loadHistory();
+ // Load learning content and quiz history independently. A learning-library error
+ // should not prevent students from opening the My Results section.
+ await Promise.all([
+  loadTree().catch(e=>{
+   $("#learning-tree").innerHTML='<div class="empty">Could not load learning content: '+esc(e.message)+'</div>';
+  }),
+  loadHistory()
+ ]);
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
 async function initQuiz(){
