@@ -361,7 +361,7 @@ async function initQuiz(){
   const user=await userOrLogin();if(!user)return;
   const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
   const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
-  const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
+  const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("created_at",{ascending:true}).order("sort_order",{ascending:true});if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
   const ids=questions.map(x=>x.id);
   const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
   let current=0,left=Math.max(1,Number(q.duration_minutes)||1)*60,locked=false,finished=false;
