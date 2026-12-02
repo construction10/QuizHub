@@ -6,7 +6,25 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 const msg = (el,t,bad=false)=>{if(el){el.textContent=t;el.className="notice "+(bad?"error":"success");}};
 async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
-$$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
+$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
+
+const dashboardNav=$(".topbar nav a[href^='#']");
+function updateDashboardNav(){
+ const current=location.hash||"#learning";
+ dashboardNav.forEach(link=>{
+  const active=link.getAttribute("href")===current;
+  link.classList.toggle("active",active);
+  if(active)link.setAttribute("aria-current","page");
+  else link.removeAttribute("aria-current");
+ });
+}
+dashboardNav.forEach(link=>link.addEventListener("click",()=>{
+ const target=link.getAttribute("href");
+ dashboardNav.forEach(item=>item.classList.toggle("active",item===link));
+ if(target===location.hash)updateDashboardNav();
+}));
+window.addEventListener("hashchange",updateDashboardNav);
+updateDashboardNav();
 async function profile(user){const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;return data||{full_name:user.user_metadata?.full_name||"",education_level:user.user_metadata?.education_level||"O/L",grade:user.user_metadata?.grade||""};}
 async function levels(){const {data,error}=await supabase.from("education_levels").select("*").eq("is_active",true).order("code");if(error)throw error;return data||[];}
 async function grades(levelId){const {data,error}=await supabase.from("grades").select("*").eq("level_id",levelId).eq("is_active",true).order("sort_order").order("name");if(error)throw error;return data||[];}
