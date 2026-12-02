@@ -161,6 +161,8 @@ async function initStudent(){
  $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const fullName=$("#p-name").value.trim();if(!fullName)throw Error("Please enter your name.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:fullName,updated_at:new Date().toISOString()});if(error)throw error;p={...p,full_name:fullName};$("#profile-display-name").textContent=fullName;$(".welcome h1").textContent="Welcome, "+fullName+" 👋";msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
 
  const modal=$("#profile-modal"),avatarButton=$("#profile-avatar-trigger");
+ // Keep the dialog outside the dashboard layout so parent overflow/stacking styles cannot clip it.
+ document.body.appendChild(modal);
  const avatarMarkup=()=>p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="Profile avatar">':'<span aria-hidden="true">'+esc((p.full_name||user.email||"S").trim().charAt(0).toUpperCase())+'</span>';
  const paintAvatar=()=>{const mark=avatarMarkup();$("#profile-avatar-preview").innerHTML=mark;avatarButton.innerHTML=mark;};
  paintAvatar();
