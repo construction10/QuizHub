@@ -166,7 +166,9 @@ create or replace view public.student_quiz_options as
  join public.subjects s on s.id=l.subject_id
  join public.grades g on g.id=s.grade_id
  join public.education_levels e on e.id=g.level_id
- where z.is_published and l.is_published and s.is_active and g.is_active and e.is_active;
+ join public.profiles p on p.id=auth.uid()
+ where z.is_published and l.is_published and s.is_active and g.is_active and e.is_active
+   and p.education_level=e.code and p.grade=g.name;
 grant select on public.student_quiz_options to authenticated;
 
 -- Enable RLS and establish least-privilege policies.
@@ -209,7 +211,17 @@ drop policy if exists "read_active_or_admin" on public.quizzes;
 create policy "read_active_or_admin" on public.quizzes for select to authenticated using(is_published or public.is_quizhub_admin());
 drop policy if exists "read_active_or_admin" on public.questions;
 create policy "read_active_or_admin" on public.questions for select to authenticated using(
- public.is_quizhub_admin() or exists(select 1 from public.quizzes q join public.lessons l on l.id=q.lesson_id where q.id=quiz_id and q.is_published and l.is_published)
+ public.is_quizhub_admin() or exists(
+  select 1 from public.quizzes q
+  join public.lessons l on l.id=q.lesson_id
+  join public.subjects s on s.id=l.subject_id
+  join public.grades g on g.id=s.grade_id
+  join public.education_levels e on e.id=g.level_id
+  join public.profiles p on p.id=auth.uid()
+  where q.id=questions.quiz_id and q.is_published and l.is_published
+    and s.is_active and g.is_active and e.is_active
+    and p.education_level=e.code and p.grade=g.name
+ )
 );
 do $$ declare t text; begin
  foreach t in array array['education_levels','grades','subjects','lessons','quizzes','questions']
