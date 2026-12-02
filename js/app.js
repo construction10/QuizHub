@@ -131,6 +131,7 @@ async function initStudent(){
  root.innerHTML=`
  <div id="student-dashboard-content">
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2>Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
  <section class="glass profile-panel" id="education">
   <div class="section-title"><div><span class="eyebrow">LEARNING PROFILE</span><h2>Education settings</h2><p class="muted">Choose your category, grade and (for A/L) subject stream.</p></div></div>
   <form id="education-form" class="profile-grid">
@@ -140,7 +141,6 @@ async function initStudent(){
    <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message" aria-live="polite"></span></div>
   </form>
  </section>
- <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2>Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
 
  <section id="learning"><div class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></div>
  <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div></section>
