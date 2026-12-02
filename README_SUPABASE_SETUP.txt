@@ -17,7 +17,7 @@ This build upgrades the existing QuizHub frontend while keeping its Supabase pro
 ## Before deploying
 
 1. Make a backup of your current Supabase project (at least export the current SQL/schema).
-2. In Supabase Dashboard → SQL Editor, run the updated `SUPABASE_SETUP.sql`. This also grants anonymous visitors read-only access to active O/L/A/L categories and grades so the signup form can load before login.
+2. In Supabase Dashboard → SQL Editor, run the updated `SUPABASE_SETUP.sql`. This also grants anonymous visitors read-only access to active O/L/A/L categories and grades, and seeds Grade 10–13 so the first administrator can register.
 3. In Supabase → Authentication → URL Configuration, keep your existing Site URL and add:
    `https://construction10.github.io/QuizHub/`
    as an allowed Redirect URL. Also add:
@@ -53,4 +53,4 @@ The migration preserves existing profiles and removes the old fixed-grade constr
 
 ## Current scope
 
-This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request is included. Email-change confirmation UX, profile-picture storage, rich question media, question editing, and detailed analytics are not part of this first migration.
+This is a static GitHub Pages frontend connected to Supabase. Student profile basics, dynamic content navigation, quiz creation, publishing, MCQ creation, quiz submission and result history are connected. Password reset request and password update page are included. Email-change confirmation UX, profile-picture storage, rich question media, question editing, and detailed analytics are not part of this first migration.
