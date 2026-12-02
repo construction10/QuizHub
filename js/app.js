@@ -131,6 +131,15 @@ async function initStudent(){
  root.innerHTML=`
  <div id="student-dashboard-content">
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass profile-panel" id="education">
+  <div class="section-title"><div><span class="eyebrow">LEARNING PROFILE</span><h2>Education settings</h2><p class="muted">Choose your category, grade and (for A/L) subject stream.</p></div></div>
+  <form id="education-form" class="profile-grid">
+   <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name,code:x.code})),selectedLevel?.id||"","Choose category")}</select></label>
+   <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
+   <label id="stream-field" class="education-conditional">Subject stream<select id="education-stream"><option value="">Choose subject stream</option></select></label>
+   <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message" aria-live="polite"></span></div>
+  </form>
+ </section>
  <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2>Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
 
  <section id="learning"><div class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></div>
@@ -144,14 +153,7 @@ async function initStudent(){
    <div class="profile-modal-body">
     <section class="profile-avatar-editor"><div class="profile-avatar-preview" id="profile-avatar-preview"></div><div><strong id="profile-display-name">${esc(p.full_name||"Student")}</strong><span>${esc(user.email||"")}</span><label class="btn ghost avatar-upload-label" for="profile-avatar-file">Change photo</label><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>JPG, PNG or WEBP · up to 3 MB</small></div></section>
     <section class="profile-modal-section"><span class="eyebrow">PERSONAL INFORMATION</span><form id="profile-form" class="profile-grid"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required maxlength="80"></label><label>Email address<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message" aria-live="polite"></span></div></form></section>
-    <section class="profile-modal-section" id="education"><span class="eyebrow">LEARNING PROFILE</span><h3>Education settings</h3><p class="muted">Choose your category, grade and (for A/L) subject stream.</p>
-     <form id="education-form" class="profile-grid">
-      <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name,code:x.code})),selectedLevel?.id||"","Choose category")}</select></label>
-      <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
-      <label id="stream-field" class="education-conditional">Subject stream<select id="education-stream"><option value="">Choose subject stream</option></select></label>
-      <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message" aria-live="polite"></span></div>
-     </form>
-    </section>
+
     <section class="profile-modal-section"><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3><form id="profile-password-form" class="profile-grid"><label>New password<input id="profile-new-password" type="password" minlength="6" autocomplete="new-password" required></label><label>Confirm new password<input id="profile-confirm-password" type="password" minlength="6" autocomplete="new-password" required></label><div class="form-end"><button class="btn ghost">Update password</button><span id="profile-password-message" aria-live="polite"></span></div></form></section>
    </div>
   </section>
