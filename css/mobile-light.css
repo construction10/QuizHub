@@ -178,3 +178,30 @@
 @media screen and (max-width:420px) {
   body .topbar .brand { font-size: 34px !important; }
 }
+
+/* Phone performance: use a short compositor-friendly subject transition and avoid hover lift effects. */
+@media screen and (max-width:760px) {
+  #learning-tree .subject-detail-view {
+    animation: mobileSubjectEnter .18s ease-out both;
+    filter: none !important;
+  }
+  #learning-tree .subject-select-card,
+  #learning-tree .student-quiz-card {
+    transition: background-color .14s ease, border-color .14s ease, opacity .14s ease !important;
+  }
+  .subject-card-hint span { transition: none !important; }
+}
+@keyframes mobileSubjectEnter {
+  from { opacity: .75; transform: translate3d(0,6px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media screen and (max-width:760px) and (hover:none) {
+  #learning-tree .subject-select-card:hover,
+  #learning-tree .student-quiz-card:hover {
+    transform: none !important;
+    box-shadow: 0 7px 22px rgba(49,65,120,.075) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #learning-tree .subject-detail-view { animation: none !important; }
+}
