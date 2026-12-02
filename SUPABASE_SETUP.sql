@@ -23,6 +23,20 @@ create table if not exists public.grades (
  created_at timestamptz not null default now(),
  unique(level_id,name)
 );
+
+-- Seed the minimum school grades so the very first administrator can register.
+insert into public.grades(level_id,name,sort_order)
+select el.id, v.grade_name, v.sort_order
+from public.education_levels el
+cross join (values
+ ('O/L','Grade 10',10),
+ ('O/L','Grade 11',11),
+ ('A/L','Grade 12',12),
+ ('A/L','Grade 13',13)
+) as v(level_code,grade_name,sort_order)
+where el.code=v.level_code
+on conflict(level_id,name) do nothing;
+
 create table if not exists public.subjects (
  id uuid primary key default gen_random_uuid(),
  grade_id uuid not null references public.grades(id) on delete cascade,
