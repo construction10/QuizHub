@@ -360,10 +360,10 @@ async function structureTab(){
   try{if(!isAL())throw Error("Subject streams are only available for A/L.");if(!gr.value)throw Error("Please choose an A/L grade first.");
    const name=$("#new-stream").value.trim();if(!name)throw Error("Enter a subject stream name.");
    const {data:existing,error:findError}=await supabase.from("subject_streams").select("id,name,is_active").eq("grade_id",gr.value);if(findError)throw findError;
-   const match=(existing||[]).find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
-   if(match){if(match.is_active)throw Error("This subject stream already exists for this grade.");const {error}=await supabase.from("subject_streams").update({is_active:true}).eq("id",match.id);if(error)throw error;msg($("#admin-msg"),"Existing subject stream reactivated.");}
-   else{const {error}=await supabase.from("subject_streams").insert({grade_id:gr.value,name});if(error)throw error;msg($("#admin-msg"),"Subject stream added.");}
-   $("#new-stream").value="";await loadStreams();
+   const match=(existing||[]).find(x=>x.name.trim().toLowerCase()===name.toLowerCase());let createdStreamId="";
+   if(match){if(match.is_active)throw Error("This subject stream already exists for this grade.");const {error}=await supabase.from("subject_streams").update({is_active:true}).eq("id",match.id);if(error)throw error;createdStreamId=match.id;msg($("#admin-msg"),"Existing subject stream reactivated.");}
+   else{const {data:created,error}=await supabase.from("subject_streams").insert({grade_id:gr.value,name}).select("id").single();if(error)throw error;createdStreamId=created.id;msg($("#admin-msg"),"Subject stream added.");}
+   $("#new-stream").value="";await loadStreams();if(createdStreamId){stream.value=createdStreamId;await loadSubjects();}
   }catch(e){msg($("#admin-msg"),e.code==="23505"?"This subject stream already exists for this grade.":e.message,true);}
  };
  $("#add-subject").onclick=async()=>{
