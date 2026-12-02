@@ -44,7 +44,7 @@ async function initAuth(){
     if(!lv.value||!gr.value)throw Error("Please select your education category and grade.");
     if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");
     const fullName=$("#signup-name").value.trim(),email=$("#signup-email").value.trim();
-    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});
+    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{emailRedirectTo:new URL("index.html",location.href).href,data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});
     if(error)throw error;
     if(!data.user)throw Error("The account could not be created. Please try again.");
     if(data.session){
