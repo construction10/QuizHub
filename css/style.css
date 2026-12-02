@@ -395,3 +395,49 @@ input,select,textarea{border-radius:12px;transition:border-color .18s ease,box-s
  body .quiz-answer-option.answer-incorrect{background:#fff1f2!important;color:#a92d3b!important}
  body .mobile-leaderboard-view{background:#fff!important;color:#17213b!important}
 }
+
+/* QuizHub profile avatar and responsive account settings popup */
+.top-actions{align-items:center}
+.account-actions{display:flex;flex-direction:column;align-items:center;gap:5px}
+.profile-avatar-trigger{width:38px;height:38px;padding:0;border:2px solid #dce3ff;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#5369e8,#9878e9);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px rgba(83,105,232,.2);transition:transform .2s,box-shadow .2s}
+.profile-avatar-trigger:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 20px rgba(83,105,232,.28)}
+.profile-avatar-trigger img,.profile-avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-modal-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(22,31,58,.46);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:0;transition:opacity .22s ease}
+.profile-modal-backdrop.is-open{display:flex;opacity:1}
+.profile-modal{width:min(100%,690px);max-height:min(90vh,850px);overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid #e5eaf5;border-radius:24px;box-shadow:0 28px 90px rgba(20,30,70,.25);transform:translateY(12px) scale(.985);transition:transform .22s ease}
+.profile-modal-backdrop.is-open .profile-modal{transform:translateY(0) scale(1)}
+.profile-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:23px 26px 18px;border-bottom:1px solid #e9edf6}
+.profile-modal-header .eyebrow,.profile-modal-section>.eyebrow{margin:0 0 7px}
+.profile-modal-header h2{margin:0;font-size:24px;color:#25345a}
+.profile-modal-header p{margin:5px 0 0;font-size:13px}
+.profile-modal-close{width:36px;height:36px;border:0;border-radius:11px;background:#f0f2fb;color:#53617d;font-size:24px;line-height:1;cursor:pointer}
+.profile-modal-body{overflow:auto;padding:20px 26px 26px}
+.profile-avatar-editor{display:flex;align-items:center;gap:17px;padding:17px;margin-bottom:21px;border:1px solid #e8ecf7;border-radius:17px;background:linear-gradient(120deg,#f8f9ff,#f1f3ff)}
+.profile-avatar-preview{width:78px;height:78px;flex:0 0 78px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#5369e8,#9878e9);color:white;font-size:30px;font-weight:800;box-shadow:0 8px 20px rgba(83,105,232,.2)}
+.profile-avatar-editor>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.profile-avatar-editor strong{font-size:16px;color:#25345a}
+.profile-avatar-editor span,.profile-avatar-editor small{font-size:12px;color:#71809b;overflow-wrap:anywhere}
+.avatar-upload-label{margin-top:5px;cursor:pointer}
+.profile-modal-section{padding:19px 0;border-top:1px solid #edf0f7}
+.profile-modal-section h3{margin:0 0 5px;color:#25345a;font-size:17px}
+.profile-modal-section>p{margin:3px 0 12px;font-size:13px}
+.profile-modal .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:10px}
+.profile-modal .profile-grid label{min-width:0}
+.profile-modal .form-end{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.profile-modal .form-end .btn{min-height:43px}
+.profile-modal .notice{margin:0}
+body.profile-modal-open{overflow:hidden}
+@media(max-width:760px){
+ .account-actions{gap:4px}
+ .profile-avatar-trigger{width:35px;height:35px}
+ .profile-modal-backdrop{align-items:flex-end;padding:0}
+ .profile-modal{width:100%;max-height:92dvh;border-radius:23px 23px 0 0;border-bottom:0}
+ .profile-modal-header{padding:19px 18px 14px}
+ .profile-modal-header h2{font-size:21px}
+ .profile-modal-body{padding:15px 18px 25px}
+ .profile-avatar-editor{padding:13px;gap:13px}
+ .profile-avatar-preview{width:68px;height:68px;flex-basis:68px}
+ .profile-modal .profile-grid{grid-template-columns:1fr;gap:2px}
+ .profile-modal .form-end{align-items:stretch;flex-direction:column}
+ .profile-modal .form-end .btn{width:100%}
+}
