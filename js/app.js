@@ -13,6 +13,14 @@ async function grades(levelId){const {data,error}=await supabase.from("grades").
 function options(items,selected="",placeholder="Choose…"){return `<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}" data-name="${esc(x.name||x.title||x.code)}" data-code="${esc(x.code||"")}" ${x.id===selected?"selected":""}>${esc(x.name||x.title||x.code)}</option>`).join("");}
 async function initAuth(){
  const form=$("#login-form");
+ // If a valid session already exists, skip the login form and continue to the dashboard.
+ if(form){
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(!error&&session){
+   location.replace("student-dashboard.html");
+   return;
+  }
+ }
  if(form)form.addEventListener("submit",async e=>{
   e.preventDefault();const b=$("button[type=submit]",form);b.disabled=true;
   try{
