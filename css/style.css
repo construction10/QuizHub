@@ -194,3 +194,16 @@ button,.btn,a{-webkit-tap-highlight-color:transparent}
  .topbar nav a.active{animation:navPopIn .38s ease both}
  @keyframes navPopIn{from{opacity:.65;transform:translateY(3px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 }
+
+
+/* Student dashboard: published quizzes displayed as individual cards inside each subject. */
+.subject-lesson{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.subject-lesson h4{margin:0 0 12px;font-size:14px;color:#53617d}
+.student-quiz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.student-quiz-card{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:15px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.78);box-shadow:0 7px 20px rgba(58,75,130,.06)}
+.student-quiz-info{min-width:0;width:100%}
+.student-quiz-info strong{display:block;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.student-quiz-info span{display:block;margin-top:7px;color:var(--muted);font-size:11px}
+.student-quiz-card .btn{align-self:stretch}
+.no-quiz{font-size:12px;margin:0}
+@media(max-width:760px){.student-quiz-grid{grid-template-columns:minmax(0,1fr)}.student-quiz-card{padding:14px}.student-quiz-card .btn{width:100%;min-height:42px}}
