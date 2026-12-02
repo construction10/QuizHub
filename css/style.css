@@ -453,3 +453,10 @@ body.profile-modal-open{overflow:hidden}
 #profile-modal .profile-modal-section form{display:grid!important;visibility:visible!important}
 #profile-modal .profile-modal-section label{display:block!important;color:#394866!important}
 #profile-modal h2,#profile-modal h3,#profile-modal strong,#profile-modal span,#profile-modal p,#profile-modal label{color:inherit}
+
+/* Profile popup: photo controls and account shortcuts. */
+.profile-avatar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:5px}
+.profile-avatar-actions .avatar-upload-label{margin-top:0}
+.profile-avatar-actions small{flex-basis:100%}
+.profile-account-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.profile-account-actions .btn{min-height:43px}
