@@ -99,36 +99,94 @@ async function initStudent(){
  const root=$("#student-app");if(!root)return;
  try{
  const user=await userOrLogin();if(!user)return;
- const p=await profile(user), ls=await levels();
- const lv=ls.find(x=>x.code===p.education_level)||ls[0];let gs=await grades(lv?.id);
+ let p=await profile(user);
+ const ls=await levels();
+ let selectedLevel=ls.find(x=>x.code===p.education_level)||ls[0];
+ let selectedGrades=selectedLevel?await grades(selectedLevel.id):[];
+ let selectedGrade=selectedGrades.find(x=>x.name===p.grade)||selectedGrades[0]||null;
+ let selectedSubjects=[];
+ let selectedSubjectId=localStorage.getItem("quizhub_subject_"+user.id)||"";
+ const subjectKey="quizhub_subject_"+user.id;
  root.innerHTML=`
- <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
- <section class="glass profile-panel"><div class="section-title"><div><span class="eyebrow">YOUR PROFILE</span><h2>Learning profile</h2></div><button class="btn ghost" id="toggle-profile">Edit profile</button></div>
- <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><label>Education category<select id="p-level">${ls.map(x=>`<option value="${x.id}" data-code="${x.code}" ${x.id===lv?.id?"selected":""}>${esc(x.code)} — ${esc(x.name)}</option>`).join("")}</select></label><label>Grade<select id="p-grade">${options(gs,gs.find(x=>x.name===p.grade)?.id)}</select></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
- <section class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></section>
- <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div>
+ <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass profile-panel"><div class="section-title"><div><span class="eyebrow">YOUR PROFILE</span><h2>Profile settings</h2></div><button class="btn ghost" id="toggle-profile">Edit profile</button></div>
+ <form id="profile-form" class="profile-grid hidden"><label>Full name<input id="p-name" value="${esc(p.full_name)}" required></label><label>Email<input value="${esc(user.email)}" disabled></label><div class="form-end"><button class="btn primary">Save profile</button><span id="profile-message"></span></div></form></section>
+ <section class="glass profile-panel" id="education"><div class="section-title"><div><span class="eyebrow">YOUR LEARNING PATH</span><h2>Education settings</h2></div></div>
+ <p class="muted">Select your education category, grade and the subject you want to study.</p>
+ <form id="education-form" class="profile-grid">
+ <label>Education category<select id="education-level" required>${options(ls.map(x=>({id:x.id,name:x.code+" — "+x.name})),selectedLevel?.id||"","Choose category")}</select></label>
+ <label>Grade<select id="education-grade" required>${options(selectedGrades,selectedGrade?.id||"","Choose grade")}</select></label>
+ <label>Subject<select id="education-subject" required><option value="">Loading subjects…</option></select></label>
+ <div class="form-end"><button class="btn primary" id="save-education">Save education settings</button><span id="education-message"></span></div>
+ </form></section>
+ <section id="learning"><div class="section-title"><div><span class="eyebrow">LEARNING LIBRARY</span><h2>Your subjects & lessons</h2></div></div>
+ <div id="learning-tree" class="tree-grid"><div class="empty">Loading your learning library…</div></div></section>
  <section class="glass" id="history"><div class="section-title"><div><span class="eyebrow">YOUR ACTIVITY</span><h2>Quiz history</h2></div></div><div id="history-list">Loading results…</div></section>`;
  $("#toggle-profile").onclick=()=>$("#profile-form").classList.toggle("hidden");
- async function refreshGrades(){const id=$("#p-level").value;const arr=await grades(id);$("#p-grade").innerHTML=options(arr);return arr;}
- $("#p-level").onchange=refreshGrades;
- $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const code=$("#p-level").selectedOptions[0].dataset.code, gradeName=$("#p-grade").selectedOptions[0]?.dataset.name;if(!gradeName)throw Error("Choose a grade.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:$("#p-name").value.trim(),education_level:code,grade:gradeName,updated_at:new Date().toISOString()});if(error)throw error;msg($("#profile-message"),"Saved. Your previous quiz history is unchanged.");setTimeout(()=>location.reload(),700);}catch(x){msg($("#profile-message"),x.message,true)}};
- async function loadTree(){const code=p.education_level||lv?.code;const level=ls.find(x=>x.code===code);if(!level){$("#learning-tree").innerHTML='<div class="empty">Please select your education category in your profile.</div>';return;}
- const {data:g,error}=await supabase.from("grades").select("*").eq("level_id",level.id).eq("name",p.grade).eq("is_active",true).maybeSingle();if(error)throw error;if(!g){$("#learning-tree").innerHTML='<div class="empty">No grade content has been added yet. Please check your profile.</div>';return;}
- const {data:ss,error:se}=await supabase.from("subjects").select("*").eq("grade_id",g.id).eq("is_active",true).order("sort_order");if(se)throw se;
- if(!ss?.length){$("#learning-tree").innerHTML='<div class="empty">No subjects published for this grade yet.</div>';return;}
- let html="";for(const s of ss){const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",s.id).eq("is_published",true).order("sort_order");if(le)throw le;
- html+=`<article class="glass subject-card"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(s.name)}</h3>${ll?.length?ll.map(l=>`<div class="lesson-row"><div><strong>${esc(l.title)}</strong><small>${esc(l.description||"Lesson practice")}</small></div><button class="btn small ghost" data-lesson="${l.id}">View quizzes</button></div>`).join(""):'<p class="muted">Lessons will appear here when published.</p>'}</article>`;}
- $("#learning-tree").innerHTML=html;
- $$("[data-lesson]").forEach(b=>b.onclick=()=>showQuizzes(b.dataset.lesson));
+ $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:$("#p-name").value.trim(),updated_at:new Date().toISOString()});if(error)throw error;msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
+ async function loadEducationGrades(preferredName=""){
+  const levelId=$("#education-level").value;
+  selectedGrades=await grades(levelId);
+  selectedGrade=selectedGrades.find(x=>x.name===preferredName)||selectedGrades[0]||null;
+  $("#education-grade").innerHTML=options(selectedGrades,selectedGrade?.id||"","Choose grade");
+  await loadEducationSubjects();
+ }
+ async function loadEducationSubjects(){
+  const gradeId=$("#education-grade").value;
+  const {data,error}=await supabase.from("subjects").select("*").eq("grade_id",gradeId).eq("is_active",true).order("sort_order").order("name");
+  if(error)throw error;
+  selectedSubjects=data||[];
+  const saved=selectedSubjects.some(x=>x.id===selectedSubjectId)?selectedSubjectId:"";
+  selectedSubjectId=saved||selectedSubjects[0]?.id||"";
+  $("#education-subject").innerHTML=options(selectedSubjects,selectedSubjectId,"Choose subject");
+  $("#education-subject").disabled=!selectedSubjects.length;
+ }
+ $("#education-level").onchange=async()=>{try{selectedSubjectId="";await loadEducationGrades();}catch(x){msg($("#education-message"),x.message,true)}};
+ $("#education-grade").onchange=async()=>{try{selectedSubjectId="";await loadEducationSubjects();}catch(x){msg($("#education-message"),x.message,true)}};
+ $("#education-subject").onchange=()=>{selectedSubjectId=$("#education-subject").value;};
+ try{await loadEducationSubjects();}catch(x){$("#education-subject").innerHTML='<option value="">Unable to load subjects</option>';msg($("#education-message"),"Could not load subjects: "+x.message,true);}
+ $("#education-form").onsubmit=async e=>{
+  e.preventDefault();
+  const level=$("#education-level").selectedOptions[0];
+  const grade=$("#education-grade").selectedOptions[0];
+  const subject=$("#education-subject").selectedOptions[0];
+  const b=$("#save-education");b.disabled=true;
+  try{
+   if(!level?.value||!grade?.value||!subject?.value)throw Error("Please select your education category, grade and subject.");
+   const {error}=await supabase.from("profiles").upsert({id:user.id,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent,updated_at:new Date().toISOString()});
+   if(error)throw error;
+   selectedSubjectId=subject.value;
+   localStorage.setItem(subjectKey,selectedSubjectId);
+   p={...p,education_level:level.dataset.code||level.textContent.split(" — ")[0],grade:grade.dataset.name||grade.textContent};
+   selectedLevel=ls.find(x=>x.id===level.value)||selectedLevel;
+   selectedGrade=selectedGrades.find(x=>x.id===grade.value)||selectedGrade;
+   $("#education-summary").textContent=p.education_level+" · Grade "+p.grade;
+   msg($("#education-message"),"Education settings saved.");
+   await loadTree();
+  }catch(x){msg($("#education-message"),x.message,true);}
+  finally{b.disabled=false;}
+ };
+ async function loadTree(){
+  const level=ls.find(x=>x.id===$("#education-level").value);
+  const gradeName=$("#education-grade").selectedOptions[0]?.dataset.name||$("#education-grade").selectedOptions[0]?.textContent;
+  if(!level||!gradeName){$("#learning-tree").innerHTML='<div class="empty">Please choose your education category and grade above.</div>';return;}
+  const {data:g,error}=await supabase.from("grades").select("*").eq("level_id",level.id).eq("name",gradeName).eq("is_active",true).maybeSingle();if(error)throw error;
+  if(!g){$("#learning-tree").innerHTML='<div class="empty">No learning content has been added for this grade yet.</div>';return;}
+  const {data:ss,error:se}=await supabase.from("subjects").select("*").eq("grade_id",g.id).eq("is_active",true).order("sort_order");if(se)throw se;
+  const subjectId=$("#education-subject").value||selectedSubjectId;
+  const chosen=(ss||[]).filter(s=>!subjectId||s.id===subjectId);
+  if(!chosen.length){$("#learning-tree").innerHTML='<div class="empty">No subject is available. Please select another subject above.</div>';return;}
+  let html="";
+  for(const s of chosen){const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",s.id).eq("is_published",true).order("sort_order");if(le)throw le;
+   html+=`<article class="glass subject-card"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(s.name)}</h3>${ll?.length?ll.map(l=>`<div class="lesson-row"><div><strong>${esc(l.title)}</strong><small>${esc(l.description||"Lesson practice")}</small></div><button class="btn small ghost" data-lesson="${l.id}">View quizzes</button></div>`).join(""):'<p class="muted">Lessons will appear here when published.</p>'}</article>`;
+  }
+  $("#learning-tree").innerHTML=html;
+  $$("[data-lesson]").forEach(b=>b.onclick=()=>showQuizzes(b.dataset.lesson));
  }
  async function showQuizzes(lessonId){const {data,error}=await supabase.from("quizzes").select("*").eq("lesson_id",lessonId).eq("is_published",true);if(error)return;const lesson=$(`[data-lesson="${lessonId}"]`).closest(".subject-card");let panel=lesson.querySelector(".quiz-list");if(!panel){panel=document.createElement("div");panel.className="quiz-list";lesson.append(panel);}panel.innerHTML=(data||[]).map(q=>`<div class="quiz-row"><div><b>${esc(q.title)}</b><small>${q.duration_minutes} minutes</small></div><a class="btn primary small" href="quiz.html?id=${q.id}">Start quiz</a></div>`).join("")||'<p class="muted">No published quizzes in this lesson yet.</p>';}
  async function loadHistory(){const {data,error}=await supabase.from("quiz_attempts").select("id,score,total_marks,percentage,completed_at,quizzes(title)").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(20);if(error){$("#history-list").textContent=error.message;return;}$("#history-list").innerHTML=data?.length?`<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Date</th><th>Score</th><th>Result</th></tr></thead><tbody>${data.map(a=>`<tr><td>${esc(a.quizzes?.title||"Quiz")}</td><td>${new Date(a.completed_at).toLocaleDateString()}</td><td>${a.score}/${a.total_marks}</td><td>${a.percentage}%</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Your completed quizzes will appear here.</div>';}
- // Load learning content and quiz history independently. A learning-library error
- // should not prevent students from opening the My Results section.
  await Promise.all([
-  loadTree().catch(e=>{
-   $("#learning-tree").innerHTML='<div class="empty">Could not load learning content: '+esc(e.message)+'</div>';
-  }),
+  loadTree().catch(e=>{$("#learning-tree").innerHTML='<div class="empty">Could not load learning content: '+esc(e.message)+'</div>';}),
   loadHistory()
  ]);
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
