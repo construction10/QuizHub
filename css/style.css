@@ -441,3 +441,15 @@ body.profile-modal-open{overflow:hidden}
  .profile-modal .form-end{align-items:stretch;flex-direction:column}
  .profile-modal .form-end .btn{width:100%}
 }
+
+/* Profile popup visibility fix: keep the panel and its content explicitly visible. */
+#profile-modal.profile-modal-backdrop.is-open{display:flex!important;visibility:visible!important;pointer-events:auto!important;z-index:99999!important}
+#profile-modal .profile-modal{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;flex-direction:column!important;color:#25345a!important;background:#fff!important;min-height:240px!important}
+#profile-modal .profile-modal-header,#profile-modal .profile-modal-body,#profile-modal .profile-avatar-editor,#profile-modal .profile-modal-section{display:block!important;visibility:visible!important;opacity:1!important}
+#profile-modal .profile-modal-header{display:flex!important}
+#profile-modal .profile-avatar-editor{display:flex!important}
+#profile-modal .profile-modal-body{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
+#profile-modal .profile-modal-section{position:relative!important}
+#profile-modal .profile-modal-section form{display:grid!important;visibility:visible!important}
+#profile-modal .profile-modal-section label{display:block!important;color:#394866!important}
+#profile-modal h2,#profile-modal h3,#profile-modal strong,#profile-modal span,#profile-modal p,#profile-modal label{color:inherit}
