@@ -121,7 +121,7 @@ create table if not exists public.user_roles (
 create table if not exists public.quiz_attempts (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references auth.users(id) on delete cascade,
- quiz_id uuid not null references public.quizzes(id) on delete restrict,
+ quiz_id uuid not null references public.quizzes(id) on delete cascade,
  score numeric(10,2) not null default 0,
  total_marks numeric(10,2) not null default 0,
  percentage numeric(6,2) not null default 0,
@@ -130,11 +130,26 @@ create table if not exists public.quiz_attempts (
 create table if not exists public.attempt_answers (
  id uuid primary key default gen_random_uuid(),
  attempt_id uuid not null references public.quiz_attempts(id) on delete cascade,
- question_id uuid not null references public.questions(id) on delete restrict,
+ question_id uuid not null references public.questions(id) on delete cascade,
  selected_option_id uuid references public.options(id) on delete set null,
  is_correct boolean not null,
  marks_awarded numeric(8,2) not null default 0
 );
+
+-- Allow deleting a quiz together with its student attempts and saved answers.
+-- The attempt_answers question reference must also cascade because questions
+-- are deleted together with their parent quiz.
+alter table public.quiz_attempts
+ drop constraint if exists quiz_attempts_quiz_id_fkey;
+alter table public.quiz_attempts
+ add constraint quiz_attempts_quiz_id_fkey
+ foreign key (quiz_id) references public.quizzes(id) on delete cascade;
+
+alter table public.attempt_answers
+ drop constraint if exists attempt_answers_question_id_fkey;
+alter table public.attempt_answers
+ add constraint attempt_answers_question_id_fkey
+ foreign key (question_id) references public.questions(id) on delete cascade;
 
 create or replace function public.is_quizhub_admin()
 returns boolean language sql stable security definer set search_path=public
