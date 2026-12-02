@@ -237,3 +237,45 @@
     animation: none !important;
   }
 }
+
+
+/* Quiz history: phone-first compact layout, no forced wide table. */
+@media screen and (max-width:760px){
+ body #history{width:100%;min-width:0;max-width:100%;padding:14px!important;overflow:hidden}
+ body #history-list,body .history-analysis{width:100%;min-width:0;max-width:100%}
+ body .history-analysis{gap:10px}
+ body .history-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ body .history-summary-card{min-width:0;padding:10px 8px;gap:3px;border-radius:11px;overflow:hidden}
+ body .history-summary-card span{font-size:9px;line-height:1.25;overflow-wrap:anywhere}
+ body .history-summary-card strong{font-size:clamp(17px,5vw,21px);letter-spacing:-.5px;white-space:nowrap}
+ body .history-summary-card small{font-size:8px;line-height:1.25;overflow-wrap:anywhere}
+ body .history-chart-panel{min-width:0;padding:11px 9px 9px;border-radius:12px}
+ body .history-chart-heading>div{gap:6px}
+ body .history-chart-heading b,body .history-recent-heading b{font-size:11px}
+ body .history-chart-heading small,body .history-recent-heading span{font-size:9px}
+ body .history-chart{width:100%;height:94px;box-sizing:border-box;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:10px 0 0}
+ body .history-chart-column{min-width:0;gap:4px}
+ body .history-chart-value{font-size:8px}
+ body .history-chart-track{height:55px;width:min(72%,25px)}
+ body .history-chart-column small{font-size:7px;white-space:nowrap}
+ body .history-recent-heading{margin:0}
+ body .history-table-wrap{width:100%;max-width:100%;min-width:0;overflow:visible;border-radius:11px}
+ body .history-table-wrap table{display:block;width:100%;min-width:0!important;table-layout:fixed;border-collapse:separate;border-spacing:0}
+ body .history-table-wrap thead{display:none}
+ body .history-table-wrap tbody{display:grid;gap:7px;width:100%}
+ body .history-table-wrap tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px;width:100%;padding:10px 11px;border:1px solid #e7ebf5;border-radius:10px;background:#fff}
+ body .history-table-wrap td{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;padding:2px 0;border:0;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+ body .history-table-wrap td:first-child{grid-column:1/-1;display:block;padding-bottom:5px;border-bottom:1px solid #edf0f7;font-size:11px;font-weight:700}
+ body .history-table-wrap td:nth-child(2)::before{content:"Date";color:#8792a8;font-size:9px;flex:0 0 auto}
+ body .history-table-wrap td:nth-child(3)::before{content:"Score";color:#8792a8;font-size:9px;flex:0 0 auto}
+ body .history-table-wrap td:nth-child(4)::before{content:"Result";color:#8792a8;font-size:9px;flex:0 0 auto}
+ body .history-result-pill{padding:3px 7px;font-size:9px}
+}
+@media screen and (max-width:380px){
+ body #history{padding:11px!important}
+ body .history-summary-grid{gap:5px}
+ body .history-summary-card{padding:9px 6px}
+ body .history-summary-card span{font-size:8px}
+ body .history-summary-card strong{font-size:17px}
+ body .history-chart-panel{padding-left:7px;padding-right:7px}
+}
