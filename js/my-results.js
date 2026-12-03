@@ -73,7 +73,7 @@ function renderOverview(attempts){
  ];
  root.innerHTML=`
  <section class="mr-hero">
-  <div class="mr-hero-copy"><span class="eyebrow">YOUR PERSONAL PERFORMANCE CENTER</span><h1>My Results <span>✦</span></h1><p>Every attempt is progress. See how far you have come.</p><a class="mr-back-link" href="student-dashboard.html">← Back to dashboard</a><button class="btn primary mr-pdf-button" id="download-results-pdf" type="button">↓ Download PDF</button></div>
+  <div class="mr-hero-copy"><span class="eyebrow">YOUR PERSONAL PERFORMANCE CENTER</span><h1>My Results <span>✦</span></h1><p>Every attempt is progress. See how far you have come.</p><div class="mr-hero-actions"><a class="mr-back-link" href="student-dashboard.html">← Back to dashboard</a><button class="mr-pdf-button" id="download-results-pdf" type="button"><span aria-hidden="true">↓</span> Download PDF</button></div></div>
   <div class="mr-hero-art" aria-hidden="true"><div class="mr-orbit orbit-one"></div><div class="mr-orbit orbit-two"></div><div class="mr-hero-trophy">🏆</div><span class="mr-spark spark-one">✦</span><span class="mr-spark spark-two">✧</span></div>
  </section>
  <section class="mr-stat-grid">
