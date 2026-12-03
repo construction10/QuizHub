@@ -777,3 +777,21 @@ body.profile-modal-open{overflow:hidden}
  }
 }
 @media(prefers-reduced-motion:reduce){.quizhub-ad-card{animation:none!important}}
+
+
+/* Advertisement analytics in the Admin Panel */
+.ad-analytics-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:18px 0}
+.ad-analytics-toolbar label{display:flex;flex:1 1 170px;flex-direction:column;gap:6px;font-size:13px;font-weight:650}
+.ad-analytics-toolbar select,.ad-analytics-toolbar input{width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--border,rgba(120,130,155,.28));border-radius:10px;background:var(--card-bg,#fff);color:var(--text,#17213b)}
+.ad-analytics-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.ad-analytics-stat{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--border,rgba(120,130,155,.2));border-radius:14px;background:var(--card-bg,#fff)}
+.ad-analytics-stat span{font-size:12px;color:var(--muted,#68728a)}
+.ad-analytics-stat strong{font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.ad-analytics-chart-wrap{padding:14px 12px 8px;border:1px solid var(--border,rgba(120,130,155,.2));border-radius:14px;background:var(--card-bg,#fff);overflow:hidden}
+.ad-analytics-legend{display:flex;flex-wrap:wrap;gap:18px;margin:0 0 8px 32px;font-size:12px;color:var(--muted,#68728a)}
+.ad-analytics-legend span{display:inline-flex;align-items:center;gap:7px}
+.ad-analytics-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ad-legend-views{background:#6177e8}.ad-legend-unique{background:#20a889}
+.ad-analytics-chart{display:block;width:100%;height:auto;min-height:170px;color:var(--muted,#68728a)}
+.ad-analytics-note{font-size:12px;margin:10px 2px 0}
+@media(max-width:600px){.ad-analytics-stats{gap:7px}.ad-analytics-stat{padding:11px 9px;border-radius:11px}.ad-analytics-stat span{font-size:10px}.ad-analytics-stat strong{font-size:21px}.ad-analytics-chart-wrap{padding:10px 5px 5px}.ad-analytics-legend{margin-left:8px;gap:12px;font-size:11px}.ad-analytics-chart{min-height:135px}}
