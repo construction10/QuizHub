@@ -690,7 +690,7 @@ async function feedbackTab(){
     <td class="feedback-date-cell">${esc(dateLabel(row.created_at))}</td>
     <td><button type="button" class="text-btn danger" data-feedback-delete="${esc(row.id)}">Delete</button></td>
    </tr>`).join("")}</tbody></table></div>`:'<div class="empty">No feedback matches this filter.</div>'}`;
-  $("[data-feedback-delete]",host).forEach(button=>button.onclick=async()=>{
+  $$("[data-feedback-delete]",host).forEach(button=>button.onclick=async()=>{
    if(!(await uiConfirm("Permanently delete this feedback message?",{danger:true})))return;
    button.disabled=true;
    try{const {error}=await supabase.from("feedback").delete().eq("id",button.dataset.feedbackDelete);if(error)throw error;await load();toast("Feedback deleted.");}
