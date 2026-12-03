@@ -1088,22 +1088,38 @@ async function studentTab(){
  }
  async function openStudent(id){
   const s=(overview?.students||[]).find(x=>x.id===id);if(!s)return;
-  const backdrop=document.createElement("div");backdrop.className="student-drawer-backdrop";
-  backdrop.innerHTML='<aside class="student-profile-drawer" role="dialog" aria-modal="true" aria-label="Student profile"><button class="student-drawer-close" type="button" aria-label="Close">×</button><div class="student-drawer-loading">Loading student profile…</div></aside>';
-  c.append(backdrop);requestAnimationFrame(()=>backdrop.classList.add("is-open"));
-  const close=()=>{backdrop.classList.remove("is-open");setTimeout(()=>backdrop.remove(),220);document.removeEventListener("keydown",onKey);};
-  const onKey=e=>{if(e.key==="Escape")close();};document.addEventListener("keydown",onKey);
-  backdrop.querySelector(".student-drawer-close").onclick=close;backdrop.onclick=e=>{if(e.target===backdrop)close();};
+  // Mount the drawer directly under body so parent layout/overflow/transform
+  // styles cannot clip or reposition the fixed side panel.
+  const existing=document.querySelector(".student-drawer-backdrop");
+  if(existing)existing.remove();
+  const backdrop=document.createElement("div");
+  backdrop.className="student-drawer-backdrop";
+  backdrop.innerHTML='<aside class="student-profile-drawer" role="dialog" aria-modal="true" aria-label="Student profile"><div class="student-drawer-topbar"><span>STUDENT DETAILS</span><button class="student-drawer-close" type="button" aria-label="Close profile">×</button></div><div class="student-drawer-loading"><span class="student-drawer-spinner"></span><strong>Loading student profile…</strong><small>Please wait</small></div></aside>';
+  document.body.append(backdrop);
+  document.body.classList.add("student-drawer-lock");
+  requestAnimationFrame(()=>backdrop.classList.add("is-open"));
+  const close=()=>{
+   if(!backdrop.isConnected)return;
+   backdrop.classList.remove("is-open");
+   document.body.classList.remove("student-drawer-lock");
+   setTimeout(()=>backdrop.remove(),260);
+   document.removeEventListener("keydown",onKey);
+  };
+  const onKey=e=>{if(e.key==="Escape")close();};
+  document.addEventListener("keydown",onKey);
+  backdrop.querySelector(".student-drawer-close").onclick=close;
+  backdrop.onclick=e=>{if(e.target===backdrop)close();};
   const {data:history,error}=await supabase.rpc("get_quizhub_admin_student_history",{p_student_id:id});
   if(!backdrop.isConnected)return;
+  const panel=backdrop.querySelector(".student-profile-drawer");
   const results=Array.isArray(history)?history:[];
-  backdrop.querySelector(".student-profile-drawer").innerHTML=
-   '<button class="student-drawer-close" type="button" aria-label="Close">×</button>'+
+  panel.innerHTML=
+   '<div class="student-drawer-topbar"><span>STUDENT DETAILS</span><button class="student-drawer-close" type="button" aria-label="Close profile">×</button></div>'+
    '<div class="student-drawer-profile-head"><span class="student-drawer-avatar">'+esc((s.full_name||s.email||"S").trim().slice(0,1).toUpperCase())+'</span><span class="eyebrow">STUDENT PROFILE</span><h2>'+safeName(s.full_name)+'</h2><p>'+esc(s.email||"Email unavailable")+'</p><span class="student-status '+(s.is_online?"is-online":"is-offline")+'">'+(s.is_online?"Online now":"Offline")+'</span></div>'+
    '<div class="student-drawer-section"><h3>Personal information</h3><dl><div><dt>Education</dt><dd>'+esc(s.education_level||"—")+'</dd></div><div><dt>Grade</dt><dd>'+esc(s.grade||"—")+'</dd></div><div><dt>Registered</dt><dd>'+dateTime(s.created_at)+'</dd></div><div><dt>Last login</dt><dd>'+dateTime(s.last_sign_in_at)+'</dd></div></dl></div>'+
    '<div class="student-drawer-section"><h3>Student statistics</h3><div class="student-drawer-stats"><div><strong>'+number(s.attempts_count)+'</strong><small>Quiz attempts</small></div><div><strong>'+percent(s.average_percentage)+'</strong><small>Average score</small></div><div><strong>'+percent(s.highest_percentage)+'</strong><small>Highest score</small></div></div></div>'+
    '<div class="student-drawer-section"><h3>Quiz history</h3>'+(error?'<p class="notice error">'+esc(error.message)+'</p>':results.length?'<div class="student-history-list">'+results.map(x=>'<article><div><strong>'+esc(x.quiz_title||"Quiz")+'</strong><small>'+dateTime(x.completed_at)+'</small></div><b>'+number(x.score)+' / '+number(x.total_marks)+' <span>'+percent(x.percentage)+'</span></b></article>').join("")+'</div>':'<p class="empty">This student has not completed any quizzes yet.</p>')+'</div>';
-  backdrop.querySelector(".student-drawer-close").onclick=close;
+  panel.querySelector(".student-drawer-close").onclick=close;
  }
  async function loadOverview(showLoading=false){
   if(showLoading)c.querySelectorAll("#refresh-student-management").forEach(b=>{b.disabled=true;b.textContent="Refreshing…";});
