@@ -130,6 +130,26 @@ dashboardNav.forEach(link=>link.addEventListener("click",()=>{
 }));
 window.addEventListener("hashchange",updateDashboardNav);
 updateDashboardNav();
+
+function startStudentPresence(user){
+ let busy=false;
+ const heartbeat=async()=>{
+  if(busy||document.hidden)return;
+  busy=true;
+  try{
+   const {error}=await supabase.from("student_presence").upsert(
+    {user_id:user.id,last_seen_at:new Date().toISOString()},
+    {onConflict:"user_id"}
+   );
+   if(error)console.warn("Student online status could not be updated:",error.message);
+  }catch(error){console.warn("Student online status could not be updated:",error.message);}
+  finally{busy=false;}
+ };
+ heartbeat();
+ setInterval(heartbeat,25000);
+ window.addEventListener("focus",heartbeat);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat();});
+}
 async function profile(user){const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;return data||{full_name:user.user_metadata?.full_name||"",education_level:user.user_metadata?.education_level||"O/L",grade:user.user_metadata?.grade||""};}
 async function levels(){const {data,error}=await supabase.from("education_levels").select("*").eq("is_active",true).order("code");if(error)throw error;return data||[];}
 async function grades(levelId){const {data,error}=await supabase.from("grades").select("*").eq("level_id",levelId).eq("is_active",true).order("sort_order").order("name");if(error)throw error;return data||[];}
@@ -222,6 +242,7 @@ async function initStudent(){
  const root=$("#student-app");if(!root)return;
  try{
  const user=await userOrLogin();if(!user)return;
+ startStudentPresence(user);
  let p=await profile(user);
  const ls=await levels();
  let selectedLevel=ls.find(x=>x.code===p.education_level)||ls[0];
@@ -1015,5 +1036,83 @@ async function feedbackTab(){
  filter.onchange=render;search.oninput=render;$("#feedback-admin-refresh").onclick=load;
  await load();
 }
-async function studentTab(){const c=$("#admin-content");const {data,error}=await supabase.from("profiles").select("id,full_name,education_level,grade,created_at").order("created_at",{ascending:false}).limit(100);if(error)return msg(c,error.message,true);c.innerHTML=`<span class="eyebrow">USER MANAGEMENT</span><h2>Student accounts</h2><p class="muted">Showing up to 100 registered profiles.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Education</th><th>Grade</th><th>Joined</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.full_name||"—")}</td><td>${esc(p.education_level||"—")}</td><td>${esc(p.grade||"—")}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join("")}</tbody></table></div>`;}
+async function studentTab(){
+ const c=$("#admin-content");if(!c)return;
+ if(window.quizHubStudentAdminRefresh)clearInterval(window.quizHubStudentAdminRefresh);
+ c.innerHTML='<div class="empty">Loading student management…</div>';
+ let overview=null;
+ const number=n=>Number(n||0).toLocaleString();
+ const percent=n=>n===null||n===undefined?"—":number(n)+"%";
+ const date=value=>value?new Date(value).toLocaleDateString():"—";
+ const dateTime=value=>value?new Date(value).toLocaleString():"—";
+ const safeName=s=>esc(s||"Student");
+ function render(){
+  const students=overview?.students||[];
+  const daily=overview?.daily_registrations||[];
+  const top=overview?.top_performer;
+  const active=overview?.most_active;
+  const maxDaily=Math.max(1,...daily.map(x=>Number(x.registrations)||0));
+  const bars=daily.map(x=>'<div class="student-reg-day" title="'+esc(date(x.day))+' · '+number(x.registrations)+' registrations"><i style="height:'+Math.max(3,((Number(x.registrations)||0)/maxDaily)*100)+'%"></i><span>'+esc(new Date(x.day+"T00:00:00").toLocaleDateString(undefined,{day:"numeric"}))+'</span></div>').join("");
+  c.innerHTML=
+   '<div class="student-admin-heading"><div><span class="eyebrow">USER MANAGEMENT</span><h2>Student Management</h2><p class="muted">Monitor registered students, online activity and learning performance.</p></div><button class="btn ghost small" id="refresh-student-management" type="button">↻ Refresh</button></div>'+
+   '<section class="student-overview-grid">'+
+    '<article class="student-overview-card online"><span>Live Online</span><strong>'+number(overview.live_online)+'</strong><small>Heartbeat within last 90 seconds</small><i class="student-live-dot"></i></article>'+
+    '<article class="student-overview-card"><span>Total Registered</span><strong>'+number(overview.total_students)+'</strong><small>Registered student accounts</small></article>'+
+    '<article class="student-overview-card"><span>Total Quiz Attempts</span><strong>'+number(overview.total_attempts)+'</strong><small>All completed quiz attempts</small></article>'+
+    '<article class="student-overview-card"><span>Average Score</span><strong>'+percent(overview.average_score)+'</strong><small>Across all student attempts</small></article>'+
+    '<article class="student-overview-card"><span>Active Students · 30 days</span><strong>'+number(overview.active_students_30d)+'</strong><small>Completed at least one quiz</small></article>'+
+    '<article class="student-overview-card"><span>New This Month</span><strong>'+number(overview.new_this_month)+'</strong><small>New student registrations</small></article>'+
+   '</section>'+
+   '<section class="student-highlights-grid">'+
+    '<article class="student-highlight"><span class="eyebrow">TOP PERFORMER</span><strong>'+safeName(top?.full_name)+'</strong><small>'+(top?percent(top.average_percentage)+' average · '+number(top.attempts_count)+' attempts':'No quiz results yet')+'</small></article>'+
+    '<article class="student-highlight"><span class="eyebrow">MOST ACTIVE STUDENT</span><strong>'+safeName(active?.full_name)+'</strong><small>'+(active?number(active.attempts_count)+' completed attempts':'No quiz attempts yet')+'</small></article>'+
+   '</section>'+
+   '<section class="student-registration-panel"><div class="student-panel-heading"><div><span class="eyebrow">REGISTRATION GROWTH</span><h3>Daily new registrations</h3><p class="muted">Last 30 days</p></div></div><div class="student-registration-chart">'+bars+'</div></section>'+
+   '<section class="student-list-panel"><div class="student-panel-heading"><div><span class="eyebrow">REGISTERED ACCOUNTS</span><h3>Students</h3></div><span class="student-list-count">'+number(students.length)+' shown</span></div>'+
+    '<div class="student-list-tools"><input id="student-search" type="search" placeholder="Search by student name or email…"><select id="student-filter"><option value="all">All students</option><option value="online">Online now</option><option value="active30">Active in last 30 days</option><option value="inactive30">No quiz in last 30 days</option></select></div>'+
+    '<div class="table-wrap"><table class="student-management-table"><thead><tr><th>Student</th><th>Education</th><th>Grade</th><th>Quiz attempts</th><th>Average</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody id="student-management-rows"></tbody></table></div>'+
+    '<p class="muted student-table-note">Select a student to view their profile and quiz history. The online count refreshes automatically.</p></section>';
+  const search=$("#student-search"),filter=$("#student-filter"),rows=$("#student-management-rows");
+  function drawRows(){
+   const q=(search.value||"").trim().toLowerCase(),f=filter.value;
+   const shown=students.filter(s=>{
+    const matches=!q||String(s.full_name||"").toLowerCase().includes(q)||String(s.email||"").toLowerCase().includes(q);
+    const isActive=!!s.last_attempt_at&&Date.now()-new Date(s.last_attempt_at).getTime()<=30*86400000;
+    return matches&&(f==="all"||(f==="online"&&s.is_online)||(f==="active30"&&isActive)||(f==="inactive30"&&!isActive));
+   });
+   rows.innerHTML=shown.length?shown.map(s=>'<tr><td><div class="student-table-person"><span class="student-table-avatar">'+esc((s.full_name||s.email||"S").trim().slice(0,1).toUpperCase())+'</span><span><strong>'+safeName(s.full_name)+'</strong><small>'+esc(s.email||"Email unavailable")+'</small></span></div></td><td>'+esc(s.education_level||"—")+'</td><td>'+esc(s.grade||"—")+'</td><td>'+number(s.attempts_count)+'</td><td>'+percent(s.average_percentage)+'</td><td>'+date(s.created_at)+'</td><td><span class="student-status '+(s.is_online?"is-online":"is-offline")+'">'+(s.is_online?"Online":"Offline")+'</span></td><td><button class="btn ghost small" type="button" data-view-student="'+esc(s.id)+'">View</button></td></tr>').join(""):'<tr><td colspan="8" class="empty">No students match your search.</td></tr>';
+   c.querySelectorAll("[data-view-student]").forEach(b=>b.onclick=()=>openStudent(b.dataset.viewStudent));
+  }
+  search.oninput=drawRows;filter.onchange=drawRows;drawRows();
+  $("#refresh-student-management").onclick=()=>loadOverview(true);
+ }
+ async function openStudent(id){
+  const s=(overview?.students||[]).find(x=>x.id===id);if(!s)return;
+  const backdrop=document.createElement("div");backdrop.className="student-drawer-backdrop";
+  backdrop.innerHTML='<aside class="student-profile-drawer" role="dialog" aria-modal="true" aria-label="Student profile"><button class="student-drawer-close" type="button" aria-label="Close">×</button><div class="student-drawer-loading">Loading student profile…</div></aside>';
+  c.append(backdrop);requestAnimationFrame(()=>backdrop.classList.add("is-open"));
+  const close=()=>{backdrop.classList.remove("is-open");setTimeout(()=>backdrop.remove(),220);document.removeEventListener("keydown",onKey);};
+  const onKey=e=>{if(e.key==="Escape")close();};document.addEventListener("keydown",onKey);
+  backdrop.querySelector(".student-drawer-close").onclick=close;backdrop.onclick=e=>{if(e.target===backdrop)close();};
+  const {data:history,error}=await supabase.rpc("get_quizhub_admin_student_history",{p_student_id:id});
+  if(!backdrop.isConnected)return;
+  const results=Array.isArray(history)?history:[];
+  backdrop.querySelector(".student-profile-drawer").innerHTML=
+   '<button class="student-drawer-close" type="button" aria-label="Close">×</button>'+
+   '<div class="student-drawer-profile-head"><span class="student-drawer-avatar">'+esc((s.full_name||s.email||"S").trim().slice(0,1).toUpperCase())+'</span><span class="eyebrow">STUDENT PROFILE</span><h2>'+safeName(s.full_name)+'</h2><p>'+esc(s.email||"Email unavailable")+'</p><span class="student-status '+(s.is_online?"is-online":"is-offline")+'">'+(s.is_online?"Online now":"Offline")+'</span></div>'+
+   '<div class="student-drawer-section"><h3>Personal information</h3><dl><div><dt>Education</dt><dd>'+esc(s.education_level||"—")+'</dd></div><div><dt>Grade</dt><dd>'+esc(s.grade||"—")+'</dd></div><div><dt>Registered</dt><dd>'+dateTime(s.created_at)+'</dd></div><div><dt>Last login</dt><dd>'+dateTime(s.last_sign_in_at)+'</dd></div></dl></div>'+
+   '<div class="student-drawer-section"><h3>Student statistics</h3><div class="student-drawer-stats"><div><strong>'+number(s.attempts_count)+'</strong><small>Quiz attempts</small></div><div><strong>'+percent(s.average_percentage)+'</strong><small>Average score</small></div><div><strong>'+percent(s.highest_percentage)+'</strong><small>Highest score</small></div></div></div>'+
+   '<div class="student-drawer-section"><h3>Quiz history</h3>'+(error?'<p class="notice error">'+esc(error.message)+'</p>':results.length?'<div class="student-history-list">'+results.map(x=>'<article><div><strong>'+esc(x.quiz_title||"Quiz")+'</strong><small>'+dateTime(x.completed_at)+'</small></div><b>'+number(x.score)+' / '+number(x.total_marks)+' <span>'+percent(x.percentage)+'</span></b></article>').join("")+'</div>':'<p class="empty">This student has not completed any quizzes yet.</p>')+'</div>';
+  backdrop.querySelector(".student-drawer-close").onclick=close;
+ }
+ async function loadOverview(showLoading=false){
+  if(showLoading)c.querySelectorAll("#refresh-student-management").forEach(b=>{b.disabled=true;b.textContent="Refreshing…";});
+  const {data,error}=await supabase.rpc("get_quizhub_admin_student_overview");
+  if(error){if(!overview)c.innerHTML='<div class="notice error">Could not load Student Management. Run STUDENT_MANAGEMENT_SETUP.sql in Supabase SQL Editor first. '+esc(error.message)+'</div>';else toast(error.message,"error");return;}
+  overview=data||{};render();
+ }
+ await loadOverview();
+ window.quizHubStudentAdminRefresh=setInterval(()=>loadOverview(),25000);
+}
+
 initAuth();initStudent();initQuiz();initAdmin();
