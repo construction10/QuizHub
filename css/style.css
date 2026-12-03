@@ -545,3 +545,24 @@ body.profile-modal-open{overflow:hidden}
  .history-chart-column small{font-size:7px}
 }
 @media(prefers-reduced-motion:reduce){.history-chart-track i,.history-analysis{animation:none!important}}
+
+
+/* Compact student feedback form inside Profile Settings only. */
+.profile-feedback-section{padding-top:14px;padding-bottom:8px}
+.profile-feedback-section h3{margin-bottom:4px}
+.profile-feedback-section>p{margin:2px 0 10px;font-size:12px;line-height:1.45}
+.profile-feedback-form{display:grid;grid-template-columns:1fr;gap:9px;margin-top:8px}
+.profile-feedback-form label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#53617d}
+.profile-feedback-form select,.profile-feedback-form textarea{width:100%;min-width:0;border:1px solid #dfe5f1;border-radius:10px;background:#fff;color:#25345a;padding:10px 11px;font:inherit;font-size:13px;outline:none}
+.profile-feedback-form select:focus,.profile-feedback-form textarea:focus{border-color:#7184ed;box-shadow:0 0 0 3px rgba(83,105,232,.1)}
+.profile-feedback-form textarea{min-height:76px;resize:vertical;line-height:1.45}
+.profile-feedback-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-feedback-actions .btn{min-height:38px;padding:8px 15px}
+#profile-feedback-status{font-size:12px;line-height:1.4;color:#16804a}
+@media(max-width:760px){
+ .profile-feedback-section{padding-top:12px}
+ .profile-feedback-form{gap:8px}
+ .profile-feedback-form textarea{min-height:68px}
+ .profile-feedback-actions{align-items:stretch;flex-direction:column;gap:6px}
+ .profile-feedback-actions .btn{width:100%}
+}
