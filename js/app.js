@@ -595,7 +595,8 @@ async function sitePopupsTab(){
   e.preventDefault();const button=$('button[type="submit"]',e.currentTarget);button.disabled=true;
   try{
    const title=$("#site-popup-title-input").value.trim(),message=$("#site-popup-message-input").value.trim(),active=$("#site-popup-active-input").checked;
-   if(!title||!message)throw Error("Please enter both a title and a message.");
+   if(title.length>100)throw Error("The title must be 100 characters or fewer.");
+    if(!message)throw Error("Please enter a message.");
    if(active){const {error:deactivateError}=await supabase.from("site_popups").update({is_active:false}).eq("is_active",true);if(deactivateError)throw deactivateError;}
    const {error:insertError}=await supabase.from("site_popups").insert({title:title||null,message,is_active:active});if(insertError)throw insertError;
    await sitePopupsTab();
