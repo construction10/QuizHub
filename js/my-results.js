@@ -1,6 +1,7 @@
 import { supabase } from "./supabase.js";
 
 const root=document.querySelector("#my-results-app");
+const showCompletionMessage=new URLSearchParams(location.search).get("completed")==="1";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=value=>Number(value||0);
 const pct=value=>Math.max(0,Math.min(100,num(value)));
@@ -21,6 +22,38 @@ async function requireUser(){
  if(error)throw error;
  if(!user){location.href="index.html";return null;}
  return user;
+}
+
+function showCompletionCelebration(attempt){
+ const score=pct(attempt?.percentage);
+ const message=score>=90
+  ?{icon:"🏆",title:"Outstanding!",subtitle:"You're a Star!",body:"Fantastic work! You've shown excellent knowledge. Keep learning and keep shining!",tone:"gold"}
+  :score>=75
+   ?{icon:"🌟",title:"Great Job!",subtitle:"Keep It Up!",body:"You're doing really well. Keep practising and reach even higher!",tone:"green"}
+   :score>=50
+    ?{icon:"💪",title:"Good Effort!",subtitle:"You're Improving!",body:"Every step forward matters. Keep practising and your progress will grow!",tone:"blue"}
+    :{icon:"❤️",title:"Don't Give Up!",subtitle:"Keep Trying!",body:"Every attempt makes you stronger. Learn from this one and try again!",tone:"rose"};
+ const overlay=document.createElement("div");
+ overlay.className="mr-celebration-backdrop";
+ overlay.innerHTML='<section class="mr-celebration-card '+message.tone+'" role="dialog" aria-modal="true" aria-labelledby="mr-celebration-title"><button class="mr-celebration-close" type="button" aria-label="Close message">×</button><span class="mr-celebration-kicker">QUIZ COMPLETED</span><div class="mr-celebration-icon" aria-hidden="true">'+message.icon+'</div><h2 id="mr-celebration-title">'+message.title+'</h2><h3>'+message.subtitle+'</h3><p>'+message.body+'</p><div class="mr-celebration-score"><strong>'+Math.round(score)+'%</strong><span>YOUR SCORE</span></div><button class="mr-celebration-continue" type="button">Continue Learning <span aria-hidden="true">→</span></button><div class="mr-celebration-progress" aria-hidden="true"><i></i></div></section>';
+ document.body.append(overlay);
+ document.body.classList.add("mr-celebration-open");
+ let timer;
+ const close=()=>{
+  if(!overlay.isConnected)return;
+  clearTimeout(timer);
+  overlay.classList.remove("is-visible");
+  document.body.classList.remove("mr-celebration-open");
+  setTimeout(()=>overlay.remove(),220);
+  document.removeEventListener("keydown",onKey);
+ };
+ const onKey=e=>{if(e.key==="Escape")close();};
+ overlay.querySelector(".mr-celebration-close").onclick=close;
+ overlay.querySelector(".mr-celebration-continue").onclick=()=>{close();location.href="student-dashboard.html";};
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ document.addEventListener("keydown",onKey);
+ requestAnimationFrame(()=>overlay.classList.add("is-visible"));
+ timer=setTimeout(close,5000);
 }
 function showError(error){
  root.innerHTML='<section class="results-error glass"><span>!</span><h2>Results could not be loaded</h2><p>'+esc(error?.message||"Please try again.")+'</p><button class="btn primary" id="retry-results">Try again</button></section>';
@@ -128,6 +161,10 @@ async function init(){
   const attempts=Array.isArray(data)?data:[];
   if(!attempts.length){renderEmpty();return;}
   renderOverview(attempts);
+  if(showCompletionMessage){
+   history.replaceState({},document.title,location.pathname+location.hash);
+   showCompletionCelebration(attempts[0]);
+  }
  }catch(error){showError(error);}
 }
 init();
