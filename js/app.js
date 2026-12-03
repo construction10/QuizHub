@@ -253,6 +253,18 @@ async function initStudent(){
  root.innerHTML=`
  <div id="student-dashboard-content">
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass badge-gallery-preview" id="badge-gallery" aria-label="QuizHub badge gallery">
+  <div class="badge-gallery-heading"><div><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2><span aria-hidden="true">🏅</span> Badge Gallery</h2><p>Explore the milestones you can unlock on QuizHub.</p></div><span class="badge-gallery-count">6 badges</span></div>
+  <div class="badge-gallery-grid">
+   <article class="badge-preview-card"><span class="badge-preview-icon">🌱</span><strong>First Step</strong><small>Complete your first quiz</small><span class="badge-preview-status">🔒 Locked</span></article>
+   <article class="badge-preview-card"><span class="badge-preview-icon">📚</span><strong>Quiz Master</strong><small>Complete 10 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
+   <article class="badge-preview-card"><span class="badge-preview-icon">💯</span><strong>Perfect Score</strong><small>Earn 100% on a quiz</small><span class="badge-preview-status">🔒 Locked</span></article>
+   <article class="badge-preview-card"><span class="badge-preview-icon">🔥</span><strong>7 Day Streak</strong><small>Study 7 days in a row</small><span class="badge-preview-status">🔒 Locked</span></article>
+   <article class="badge-preview-card"><span class="badge-preview-icon">🔎</span><strong>Knowledge Seeker</strong><small>Complete 25 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
+   <article class="badge-preview-card"><span class="badge-preview-icon">🏆</span><strong>Quiz Champion</strong><small>Complete 50 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
+  </div>
+  <p class="badge-gallery-note">Badge progress tracking will appear here when the rewards system is enabled.</p>
+ </section>
  <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2><span class="qh-inline-icon" aria-hidden="true">📊</span> Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
  <section class="glass profile-panel" id="education">
   <div class="section-title"><div><span class="eyebrow">LEARNING PROFILE</span><h2><span class="qh-inline-icon" aria-hidden="true">🎓</span> Education settings</h2><p class="muted">Choose your category, grade and (for A/L) subject stream.</p></div></div>
