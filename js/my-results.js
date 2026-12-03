@@ -79,7 +79,7 @@ function downloadResultsPDF(attempts){
 }
 function shareLatestResultWhatsApp(attempt){
  const subject=attempt.quizzes?.lessons?.subjects?.name||"Quiz",title=attempt.quizzes?.title||"Quiz",score=pct(attempt.percentage);
- const message="🎓 My QuizHub Result\\n\\n📝 Quiz: "+title+"\\n📚 Subject: "+subject+"\\n🏆 Score: "+fmt(attempt.score)+" / "+fmt(attempt.total_marks)+" ("+Math.round(score)+"%)\\n📅 Date: "+date(attempt.completed_at)+"\\n\\nKeep learning with QuizHub! 🚀";
+ const message="🎓 My QuizHub Result\n\n📝 Quiz: "+title+"\n📚 Subject: "+subject+"\n🏆 Score: "+fmt(attempt.score)+" / "+fmt(attempt.total_marks)+" ("+Math.round(score)+"%)\n📅 Date: "+date(attempt.completed_at)+"\n\nKeep learning with QuizHub! 🚀";
  window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
 }
 async function shareLatestResultImage(attempt){
