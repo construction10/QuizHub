@@ -816,3 +816,14 @@ body.profile-modal-open{overflow:hidden}
 .question-bulk-submit{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}
 .question-bulk-submit .muted{font-size:12px}
 @media(max-width:760px){.question-bulk-grid{grid-template-columns:1fr}.question-import-panel{padding:13px}.question-bulk-card{padding:13px}}
+
+/* Separate four- and five-answer modes for ten-question bulk import. */
+.question-mode-picker{display:grid;gap:13px;margin:18px 0 22px;padding:20px;border:1px solid var(--border,rgba(120,130,155,.24));border-radius:16px;background:var(--card-bg,rgba(255,255,255,.55))}
+.question-mode-picker h3,.question-mode-picker p{margin:0}
+.question-mode-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.question-mode-buttons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:82px}
+.question-mode-buttons button small{font-size:11px;opacity:.8}
+.question-mode-current{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:14px 0;padding:12px 14px;border:1px solid var(--border,rgba(120,130,155,.2));border-radius:12px;background:var(--card-bg,#fff)}
+.question-mode-current span{font-size:12px;color:var(--muted,#68728a)}
+.question-mode-current strong{font-size:13px;margin-right:auto}
+@media(max-width:650px){.question-mode-buttons{grid-template-columns:1fr}.question-mode-current strong{width:100%;order:2}}
