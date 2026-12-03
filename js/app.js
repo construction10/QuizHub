@@ -801,9 +801,16 @@ async function advertisementsTab(){
   try{
    const from=fromInput.value,to=toInput.value;if(!from||!to||from>to)throw Error("Please choose a valid date range.");
    const start=new Date(from+"T00:00:00").toISOString(),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
-   let q=supabase.from("site_advertisement_views").select("advertisement_id,user_id,viewed_at").gte("viewed_at",start).lt("viewed_at",end.toISOString()).order("viewed_at",{ascending:true}).limit(20000);
-   if(adFilter.value)q=q.eq("advertisement_id",adFilter.value);
-   const {data,error}=await q;if(error)throw error;renderAdAnalytics(data||[],from,to);
+   const allRows=[];let offset=0;
+   while(true){
+    let q=supabase.from("site_advertisement_views").select("advertisement_id,user_id,viewed_at").gte("viewed_at",start).lt("viewed_at",end.toISOString()).order("viewed_at",{ascending:true}).range(offset,offset+999);
+    if(adFilter.value)q=q.eq("advertisement_id",adFilter.value);
+    const {data,error}=await q;if(error)throw error;
+    allRows.push(...(data||[]));
+    if(!data||data.length<1000)break;
+    offset+=1000;
+   }
+   renderAdAnalytics(allRows,from,to);
   }catch(error){analyticsHost.innerHTML='<div class="notice error">Analytics could not be loaded. Run SITE_ADVERTISEMENT_ANALYTICS_SETUP.sql in Supabase SQL Editor. '+esc(error.message)+'</div>';}
  }
  $("#ad-analytics-refresh").onclick=loadAdAnalytics;adFilter.onchange=loadAdAnalytics;fromInput.onchange=loadAdAnalytics;toInput.onchange=loadAdAnalytics;
