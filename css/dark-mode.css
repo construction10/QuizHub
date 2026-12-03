@@ -99,3 +99,105 @@ html[data-theme="dark"] .history-result-pill{background:#29365a!important;color:
  html[data-theme="dark"] body .history-table-wrap td:first-child{border-color:#35445d!important}
  html[data-theme="dark"] body .history-table-wrap td:nth-child(n+2)::before{color:#aab7cc!important}
 }
+
+
+/* My Results page — complete dark palette, including phone layouts. */
+html[data-theme="dark"] body.results-page {
+  --page-bg:#101827;
+  --surface:#1b2638;
+  --text:#e7ecf8;
+  --muted:#aab7cc;
+  --line:#334158;
+  --card-bg:#202d42;
+  color:#e7ecf8!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-stat-card,.mr-panel,.mr-review-dialog) {
+  color:#e7ecf8!important;
+  background:#1b2638!important;
+  background-color:#1b2638!important;
+  border-color:#334158!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22)!important;
+}
+html[data-theme="dark"] body.results-page :is(.results-loading,.results-error,.results-empty) {
+  color:#e7ecf8!important;
+  background:#1b2638!important;
+  border-color:#334158!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-stat-card>small,.mr-stat-card em,.mr-panel-heading p,.mr-bar-col>b,.mr-bar-col>small,.mr-subject-card small,.mr-muted,.mr-empty-inline,.mr-achievement small,.mr-disclaimer,.mr-review-dialog header p,.mr-review-score span,.mr-question-top,.mr-review-bottom) {
+  color:#aab7cc!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-stat-card>strong,.mr-stat-card>strong small,.mr-panel-heading h2,.mr-subject-card strong,.mr-subject-card>b,.mr-achievement strong,.mr-achievement>b,.mr-review-dialog h2,.mr-review-score strong,.mr-question-review h3,.mr-explanation strong,.mr-explanation p) {
+  color:#e7ecf8!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-subject-card,.mr-review-option) {
+  color:#dce5f6!important;
+  background:#202d42!important;
+  border-color:#35445d!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-mini-track,.mr-chart) {
+  border-color:#334158!important;
+}
+html[data-theme="dark"] body.results-page .mr-mini-track {background:#334158!important}
+html[data-theme="dark"] body.results-page .mr-achievement {border-color:#35445d!important}
+html[data-theme="dark"] body.results-page .mr-achievement.earned {
+  background:rgba(34,197,94,.09)!important;
+  border-color:rgba(74,222,128,.28)!important;
+}
+html[data-theme="dark"] body.results-page :is(.mr-xp-chip,.mr-history-count) {
+  color:#fcd98a!important;
+  background:#44351f!important;
+}
+html[data-theme="dark"] body.results-page .mr-footer-note {
+  color:#dce5f6!important;
+  background:#202d42!important;
+}
+html[data-theme="dark"] body.results-page .mr-table-wrap th {
+  color:#c4cee0!important;
+  background:#202d42!important;
+}
+html[data-theme="dark"] body.results-page .mr-table-wrap td {
+  color:#d7e0f0!important;
+  border-color:#334158!important;
+}
+html[data-theme="dark"] body.results-page .mr-result-pill.good {
+  color:#a9e8c8!important;
+  background:#183b32!important;
+}
+html[data-theme="dark"] body.results-page .mr-result-pill.mid {
+  color:#fcd98a!important;
+  background:#44351f!important;
+}
+html[data-theme="dark"] body.results-page .mr-result-pill.low {
+  color:#ffc0c6!important;
+  background:#452630!important;
+}
+html[data-theme="dark"] body.results-page .mr-review-option.is-correct {
+  color:#a9e8c8!important;
+  background:#183b32!important;
+}
+html[data-theme="dark"] body.results-page .mr-review-option.is-wrong {
+  color:#ffc0c6!important;
+  background:#452630!important;
+}
+html[data-theme="dark"] body.results-page .mr-explanation {
+  color:#dce5f6!important;
+  background:#202d42!important;
+}
+html[data-theme="dark"] body.results-page .mr-review-score {
+  color:#e7ecf8!important;
+  background:#29365a!important;
+}
+@media screen and (max-width:760px) {
+  html[data-theme="dark"] body.results-page .results-topbar {
+    color:#e7ecf8!important;
+    background:#151f30!important;
+    border-color:#334158!important;
+  }
+  html[data-theme="dark"] body.results-page .results-topbar nav a {
+    color:#c2cde0!important;
+  }
+  html[data-theme="dark"] body.results-page .results-topbar nav a.active {
+    color:#fff!important;
+    background:linear-gradient(120deg,#5369e8,#8973e8)!important;
+  }
+}
