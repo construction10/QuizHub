@@ -593,3 +593,23 @@ body.profile-modal-open{overflow:hidden}
  .feedback-admin-summary{font-size:11px}
  .feedback-admin-table{min-width:720px}
 }
+
+
+/* QuizHub image advertisement popup */
+.quizhub-ad-card{width:min(100%,620px);text-align:center}
+.quizhub-ad-card .site-popup-kicker{justify-content:center;margin-right:0}
+.quizhub-ad-image-wrap{width:100%;max-height:54vh;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#f4f6fb}
+.quizhub-ad-image{display:block;width:100%;max-height:54vh;object-fit:contain}
+.quizhub-ad-title{margin:14px 0 0!important}
+.quizhub-ad-countdown{margin-top:18px;color:var(--muted,#68728a);font-size:13px;font-weight:600}
+.quizhub-ad-close:disabled{opacity:.58;cursor:not-allowed;filter:grayscale(.15)}
+.quizhub-ad-admin-item{align-items:center;gap:12px}
+.quizhub-ad-admin-item>img{width:104px;height:76px;object-fit:cover;border-radius:10px;background:#f0f2f8}
+.quizhub-ad-admin-copy{flex:1;min-width:150px}
+.quizhub-ad-admin-copy b,.quizhub-ad-admin-copy small{display:block}
+.quizhub-ad-admin-copy small{margin-top:4px;color:var(--muted,#68728a);font-size:11px}
+@media(max-width:600px){
+ .quizhub-ad-card{max-height:88dvh;padding:24px 16px 18px}
+ .quizhub-ad-image-wrap,.quizhub-ad-image{max-height:48dvh}
+ .quizhub-ad-admin-item>img{width:86px;height:64px}
+}
