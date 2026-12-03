@@ -14,8 +14,9 @@ drop policy if exists "student_presence_update_own" on public.student_presence;
 create policy "student_presence_update_own" on public.student_presence
   for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "student_presence_admin_read" on public.student_presence;
-create policy "student_presence_admin_read" on public.student_presence
-  for select to authenticated using (public.is_quizhub_admin());
+drop policy if exists "student_presence_read_own_or_admin" on public.student_presence;
+create policy "student_presence_read_own_or_admin" on public.student_presence
+  for select to authenticated using (user_id = auth.uid() or public.is_quizhub_admin());
 grant select, insert, update on public.student_presence to authenticated;
 
 create index if not exists student_presence_last_seen_idx
