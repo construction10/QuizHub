@@ -55,67 +55,49 @@ async function showActiveAdvertisement(user){
   if(error)throw error;
   if(!ad)return;
   const key="quizhub_ad_state_"+user.id+"_"+ad.id+"_"+(ad.updated_at||"");
-  const readState=()=>{try{return JSON.parse(localStorage.getItem(key)||'{"count":0,"nextAt":0}')}catch{return {count:0,nextAt:0}}};
-  const saveState=value=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+  const readState=()=>{try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?{count:Math.max(0,Number(value.count)||0),nextAt:Math.max(0,Number(value.nextAt)||0),disabled:value.disabled===true}:{count:0,nextAt:0,disabled:false};}catch{return {count:0,nextAt:0,disabled:false};}};
+  const saveState=value=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+  const repeatSeconds=ad.repeat_interval_seconds==null?null:Math.max(10,Number(ad.repeat_interval_seconds)||10);
   const initial=readState();
   const reachedDisplayLimit=state=>ad.max_displays!==null&&ad.max_displays!==undefined&&state.count>=Number(ad.max_displays);
-  if(reachedDisplayLimit(initial))return;
+  if(reachedDisplayLimit(initial)||initial.disabled)return;
+  // Prevent old saved states from replaying an already displayed ad immediately after refresh.
+  if(initial.count>0&&!initial.nextAt){if(repeatSeconds===null){initial.disabled=true;saveState(initial);return;}initial.nextAt=Date.now()+repeatSeconds*1000;saveState(initial);}
   const openAd=()=>{
    const state=readState();
-   if(reachedDisplayLimit(state))return;
+   if(state.disabled||reachedDisplayLimit(state))return;
    const delay=Math.max(0,(state.nextAt||0)-Date.now());
    if(delay>0){waitTimer=setTimeout(openAd,Math.min(delay,2147480000));return;}
    if(document.body.classList.contains("site-popup-open")){waitTimer=setTimeout(openAd,1200);return;}
    const count=state.count+1;
-   saveState({count,nextAt:0});
-   supabase.from("site_advertisement_views").insert({advertisement_id:ad.id,user_id:user.id}).then(({error:viewError})=>{
-    if(viewError)console.warn("Advertisement view could not be recorded:",viewError.message);
-   });
+   const duration=Math.max(1,Number(ad.display_duration_seconds)||1);
+   // Save immediately so refreshing while the ad is open cannot replay it.
+   saveState({count,nextAt:repeatSeconds===null?0:Date.now()+(duration+repeatSeconds)*1000,disabled:repeatSeconds===null});
+   supabase.from("site_advertisement_views").insert({advertisement_id:ad.id,user_id:user.id}).then(({error:viewError})=>{if(viewError)console.warn("Advertisement view could not be recorded:",viewError.message);});
    overlay=document.createElement("div");
    overlay.className="site-popup-backdrop quizhub-ad-backdrop";
    overlay.setAttribute("aria-hidden","false");
-   const duration=Math.max(1,Number(ad.display_duration_seconds)||1);
-   overlay.innerHTML=`<section class="site-popup-card quizhub-ad-card" role="dialog" aria-modal="true" aria-label="QuizHub advertisement">
-    <div class="site-popup-kicker"><span class="site-popup-brand">Quiz<span>Hub</span></span><span class="site-popup-kicker-label">ADVERTISEMENT</span></div>
-    <div class="quizhub-ad-image-wrap"><img class="quizhub-ad-image" src="${esc(ad.image_url)}" alt="QuizHub advertisement" loading="eager"></div>
-    ${ad.title?'<h2 class="quizhub-ad-title">'+esc(ad.title)+'</h2>':""}
-    <div class="quizhub-ad-countdown" aria-live="polite">Please wait <strong>${duration}</strong> seconds…</div>
-    <button class="btn primary site-popup-dismiss quizhub-ad-close" type="button" disabled hidden>Close advertisement</button>
-   </section>`;
+   overlay.innerHTML='<section class="site-popup-card quizhub-ad-card" role="dialog" aria-modal="true" aria-label="QuizHub advertisement">'+
+    '<div class="site-popup-kicker"><span class="site-popup-brand">Quiz<span>Hub</span></span><span class="site-popup-kicker-label">ADVERTISEMENT</span></div>'+
+    '<div class="quizhub-ad-image-wrap"><img class="quizhub-ad-image" src="'+esc(ad.image_url)+'" alt="QuizHub advertisement" loading="eager"></div>'+(ad.title?'<h2 class="quizhub-ad-title">'+esc(ad.title)+'</h2>':'')+
+    '<div class="quizhub-ad-countdown" aria-live="polite">Please wait <strong>'+duration+'</strong> seconds…</div>'+
+    '<button class="btn primary site-popup-dismiss quizhub-ad-close" type="button" disabled hidden>Close advertisement</button></section>';
    document.body.appendChild(overlay);
    document.body.classList.add("site-popup-open");
    requestAnimationFrame(()=>overlay.classList.add("is-visible"));
    const closeButton=overlay.querySelector(".quizhub-ad-close");
    const countdown=overlay.querySelector(".quizhub-ad-countdown strong");
    let remaining=duration;
-   const tick=()=>{
-    remaining--;
-    if(countdown)countdown.textContent=String(Math.max(0,remaining));
-    if(remaining<=0){
-     clearInterval(timer);timer=null;
-     closeButton.disabled=false;
-     closeButton.hidden=false;
-     overlay.querySelector(".quizhub-ad-countdown").textContent="You can now close this advertisement.";
-     closeButton.focus();
-    }
-   };
+   const tick=()=>{remaining--;if(countdown)countdown.textContent=String(Math.max(0,remaining));if(remaining<=0){clearInterval(timer);timer=null;closeButton.disabled=false;closeButton.hidden=false;overlay.querySelector(".quizhub-ad-countdown").textContent="You can now close this advertisement.";closeButton.focus();}};
    timer=setInterval(tick,1000);
    const close=()=>{
     if(closeButton.disabled)return;
-    clearInterval(timer);timer=null;
-    overlay.classList.add("is-closing");
-    document.body.classList.remove("site-popup-open");
-    overlay.addEventListener("transitionend",()=>overlay?.remove(),{once:true});
-    setTimeout(()=>overlay?.remove(),320);
+    clearInterval(timer);timer=null;overlay.classList.add("is-closing");document.body.classList.remove("site-popup-open");
+    overlay.addEventListener("transitionend",()=>overlay?.remove(),{once:true});setTimeout(()=>overlay?.remove(),320);
     if(!firstCloseDone){firstCloseDone=true;firstCloseResolve();}
     const nextCount=readState().count;
-    if(!reachedDisplayLimit({count:nextCount})&&ad.repeat_interval_seconds!==null&&ad.repeat_interval_seconds!==undefined){
-     const repeatDelay=Math.max(10,Number(ad.repeat_interval_seconds)||10)*1000;
-     saveState({count:nextCount,nextAt:Date.now()+repeatDelay});
-     waitTimer=setTimeout(openAd,repeatDelay);
-    }else{
-     saveState({count:nextCount,nextAt:0});
-    }
+    if(repeatSeconds!==null&&!reachedDisplayLimit({count:nextCount})){const nextAt=Date.now()+repeatSeconds*1000;saveState({count:nextCount,nextAt,disabled:false});waitTimer=setTimeout(openAd,repeatSeconds*1000);}
+    else saveState({count:nextCount,nextAt:0,disabled:true});
    };
    closeButton.addEventListener("click",close);
    overlay.addEventListener("click",e=>{if(e.target===overlay&&!closeButton.disabled)close();});
@@ -128,7 +110,6 @@ async function showActiveAdvertisement(user){
   await firstClose;
  }catch(error){console.warn("QuizHub advertisement could not be loaded:",error.message);}
 }
-
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
 $$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
 
