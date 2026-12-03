@@ -41,3 +41,24 @@ body.site-popup-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .site-popup-backdrop,.site-popup-card{transition:none!important}
 }
+
+
+/* Popup announcement heading: match the existing QuizHub wordmark. */
+.site-popup-kicker{
+ display:flex;align-items:center;gap:13px;margin:0 42px 17px 0;
+ color:inherit;letter-spacing:normal;font-size:inherit;font-weight:inherit;
+}
+.site-popup-brand{
+ display:inline-block;flex:0 0 auto;color:#1d2b52;font-size:29px;
+ line-height:1;font-weight:800;letter-spacing:-1.35px;
+}
+.site-popup-brand span{color:var(--primary,#5369e8)}
+.site-popup-kicker-label{
+ display:inline-block;color:var(--primary,#5369e8);font-size:10px;
+ line-height:1.35;font-weight:800;letter-spacing:.16em;
+}
+@media(max-width:600px){
+ .site-popup-kicker{gap:11px;margin-bottom:15px}
+ .site-popup-brand{font-size:27px}
+ .site-popup-kicker-label{font-size:9px;letter-spacing:.14em}
+}
