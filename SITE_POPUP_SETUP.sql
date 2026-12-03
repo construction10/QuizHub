@@ -3,12 +3,18 @@
 
 create table if not exists public.site_popups (
  id uuid primary key default gen_random_uuid(),
- title text not null check (char_length(trim(title)) between 1 and 100),
+ title text check (title is null or char_length(trim(title)) between 1 and 100),
  message text not null check (char_length(trim(message)) between 1 and 3000),
  is_active boolean not null default false,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
 );
+
+-- Allow announcements without a title (safe to run on an existing table too).
+alter table public.site_popups alter column title drop not null;
+alter table public.site_popups drop constraint if exists site_popups_title_check;
+alter table public.site_popups add constraint site_popups_title_check
+ check (title is null or char_length(trim(title)) between 1 and 100);
 
 alter table public.site_popups enable row level security;
 
