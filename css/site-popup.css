@@ -62,3 +62,33 @@ body.site-popup-open{overflow:hidden}
  .site-popup-brand{font-size:27px}
  .site-popup-kicker-label{font-size:9px;letter-spacing:.14em}
 }
+
+
+/* Mobile-only popup refinement. Desktop styles above remain unchanged. */
+@media (max-width:600px){
+ .site-popup-backdrop{
+  padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+ }
+ .site-popup-card{
+  width:100%;max-width:420px;max-height:min(84dvh,680px);
+  padding:26px 20px 20px;border-radius:20px;
+ }
+ .site-popup-kicker{
+  display:flex;align-items:center;flex-wrap:nowrap;gap:10px;
+  margin:0 34px 15px 0;
+ }
+ .site-popup-brand{font-size:25px;letter-spacing:-1.1px}
+ .site-popup-kicker-label{font-size:8px;letter-spacing:.13em;white-space:nowrap}
+ .site-popup-card h2{font-size:22px;line-height:1.28;margin:0 28px 13px 0}
+ .site-popup-message{max-height:42dvh;font-size:14px;line-height:1.65}
+ .site-popup-dismiss{min-height:44px;margin-top:21px}
+ .site-popup-close{right:12px;top:11px;width:34px;height:34px;font-size:23px}
+}
+@media (max-width:360px){
+ .site-popup-card{padding:24px 17px 18px}
+ .site-popup-kicker{gap:8px;margin-right:31px}
+ .site-popup-brand{font-size:23px}
+ .site-popup-kicker-label{font-size:7px;letter-spacing:.11em}
+ .site-popup-card h2{font-size:20px}
+ .site-popup-message{font-size:13px}
+}
