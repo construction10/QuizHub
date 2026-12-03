@@ -721,13 +721,17 @@ async function questionEditor(id){
   bindList();
  }
  function promptText(n){
-  const letters=all.slice(0,n);let out="PDF එකේ අන්තර්ගතය පමණක් භාවිතා කර MCQ ප්‍රශ්න 10ක් සාදන්න. එක් ප්‍රශ්නයකට පිළිතුරු විකල්ප "+n+"ක් ("+letters.join(", ")+") පමණක් දෙන්න. නිවැරදි පිළිතුර එකක් පමණක් තෝරන්න. අමතර විස්තර, Markdown code fences හෝ හැඳින්වීම් නොදෙන්න. පහත ආකෘතිය හරියටම භාවිතා කරන්න.\n\n";
-  for(let i=1;i<=10;i++){
-   out+="QUESTION "+i+": ප්‍රශ්නය මෙතැන ලියන්න\n";
-   letters.forEach((v,j)=>out+=v+") පිළිතුර "+(j+1)+"\n");
-   out+="CORRECT ANSWER: "+letters[(i-1)%n]+(i===10?"":"\n\n");
-  }
-  return out;
+  const letters=all.slice(0,n);
+  const options=letters.map((v,i)=>v+") පිළිතුර "+(i+1)).join("\n");
+  return "ඔබ ශ්‍රී ලංකාවේ විෂය නිර්දේශයට අදාළ MCQ ප්‍රශ්න සකස් කරන ගුරුවරයෙකු ලෙස කටයුතු කරන්න. මම ලබාදෙන PDF පාඩම් කොටස පමණක් භාවිතා කර ප්‍රශ්න කට්ටල 2ක් සකස් කරන්න. එක් කට්ටලයකට ප්‍රශ්න 10 බැගින්, මුළු ප්‍රශ්න 20ක් ලබාදෙන්න.\n\n"+
+   "කට්ටලය 01 සහ කට්ටලය 02 එකිනෙකට වෙනස් විය යුතුයි. දෙවන කට්ටලයේ පළමු කට්ටලයේ ප්‍රශ්න නැවත අසන්න එපා. ප්‍රශ්න සියල්ල සිංහලෙන්, පැහැදිලිව සහ පාඩමේ කරුණු මත පමණක් සකස් කරන්න.\n"+
+   "සෑම ප්‍රශ්නයකටම පිළිතුරු විකල්ප "+n+"ක් පමණක් ("+letters.join(", ")+") සහ නිවැරදි පිළිතුර එකක් ලබාදෙන්න. නිවැරදි පිළිතුරු අකුරු විවිධ ලෙස බෙදාහරින්න.\n\n"+
+   "ප්‍රතිදානය කට්ටල දෙක සඳහා වෙන වෙනම Code Block දෙකකින් ලබාදෙන්න. එක් එක් Code Block එක ඇතුළත පමණක් පහත ආකෘතිය භාවිතා කරන්න. QUESTION 1 සිට QUESTION 10 දක්වා අංකනය එක් එක් කට්ටලයට නැවත ආරම්භ කරන්න.\n"+
+   "QUESTION 1: ප්‍රශ්නය\n"+options+"\nCORRECT ANSWER: A\n\n"+
+   "QUESTION 2: ප්‍රශ්නය\n"+options+"\nCORRECT ANSWER: B\n"+
+   "මේ ආකාරයට QUESTION 10 දක්වා ලබාදෙන්න.\n\n"+
+   "ඉතා වැදගත්: පේළි වෙන් කිරීමට සැබෑ New Line පමණක් භාවිතා කරන්න. Backslash (\\), Slash හෝ වෙනත් වෙන්කිරීමේ සංකේත පේළි අවසානයේ කිසිවිටෙක නොදමන්න. Code Block ඇතුළත අමතර විස්තර හෝ හැඳින්වීම් නොදමන්න. ප්‍රශ්න 20ක් සකස් කිරීමට කරුණු ප්‍රමාණවත් නොවේ නම් කරුණු නිර්මාණය නොකර ඒ බව කියන්න.\n\n"+
+   "PDF එකෙන් පිටපත් කළ පාඩම් කොටස:\n[මෙතැන පාඩම් කොටස ඇතුළත් කරන්න]";
  }
  function render(n){
   mode=n;editing=null;const letters=all.slice(0,n);
@@ -738,7 +742,7 @@ async function questionEditor(id){
   function parse(raw){
    const blocks=[];let cur=null,active="";
    raw.replace(/\r/g,"").split("\n").forEach(original=>{
-    const line=original.trim();if(!line||line.startsWith("```"))return;
+    const line=original.replace(/\\+\s*$/,"").trim();if(!line||line.startsWith("```"))return;
     const h=line.match(/^(?:QUESTION|Q)\s*(10|[1-9])\s*[:.)-]\s*(.*)$/i)||line.match(/^(10|[1-9])[.)]\s+(.+)$/);
     if(h){cur={question:(h[2]||"").trim(),options:{},correct:"A"};blocks.push(cur);active="";return;}
     if(!cur)return;
