@@ -1,0 +1,43 @@
+/* QuizHub site popup announcements */
+.site-popup-backdrop{
+ position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
+ padding:22px;background:rgba(12,18,38,.48);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+ opacity:0;transition:opacity .24s ease;
+}
+.site-popup-backdrop.is-visible{opacity:1}
+.site-popup-backdrop.is-closing{opacity:0}
+.site-popup-card{
+ position:relative;width:min(100%,520px);max-height:min(82vh,720px);overflow:auto;
+ padding:34px 34px 28px;border:1px solid rgba(255,255,255,.72);border-radius:24px;
+ background:var(--card-bg,#fff);color:var(--text,#17213b);
+ box-shadow:0 28px 90px rgba(10,18,42,.28);
+ transform:translateY(18px) scale(.975);opacity:0;
+ transition:transform .32s cubic-bezier(.2,.75,.25,1),opacity .24s ease;
+}
+.site-popup-backdrop.is-visible .site-popup-card{transform:translateY(0) scale(1);opacity:1}
+.site-popup-close{
+ position:absolute;right:16px;top:14px;width:36px;height:36px;border:0;border-radius:50%;
+ background:rgba(120,130,155,.12);color:inherit;font-size:25px;line-height:1;cursor:pointer;
+}
+.site-popup-kicker{display:block;margin:0 42px 10px 0;color:var(--primary,#596fe0);font-size:10px;font-weight:800;letter-spacing:.15em}
+.site-popup-card h2{margin:0 36px 16px 0;font-size:clamp(22px,4vw,29px);line-height:1.25;font-weight:800}
+.site-popup-message{max-height:48vh;overflow:auto;color:var(--muted,#68728a);font-size:15px;line-height:1.8;overflow-wrap:anywhere;white-space:normal}
+.site-popup-dismiss{display:block;width:100%;margin-top:26px;min-height:46px}
+body.site-popup-open{overflow:hidden}
+.site-popup-active-choice{display:flex!important;align-items:center;gap:10px}
+.site-popup-active-choice input{width:17px;height:17px;accent-color:var(--primary,#596fe0)}
+.site-popup-admin-item{align-items:flex-start}
+.site-popup-admin-copy{flex:1;min-width:0}
+.site-popup-admin-copy p{margin:8px 0 0;color:var(--muted,#68728a);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.site-popup-admin-copy small{display:block;margin-top:4px}
+.site-popup-admin-item .text-btn{white-space:nowrap}
+@media(max-width:600px){
+ .site-popup-backdrop{padding:16px}
+ .site-popup-card{padding:29px 22px 22px;border-radius:20px;max-height:86vh}
+ .site-popup-message{font-size:14px;line-height:1.7}
+ .site-popup-admin-item{flex-wrap:wrap}
+ .site-popup-admin-copy{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .site-popup-backdrop,.site-popup-card{transition:none!important}
+}
