@@ -691,9 +691,73 @@ async function quizTab(){
 async function questionEditor(id){
  const box=$("#question-editor");const {data:q}=await supabase.from("quizzes").select("title").eq("id",id).single();const {data:questions}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
  box.innerHTML=`<hr><span class="eyebrow">QUESTION EDITOR</span><h2>${esc(q?.title)}</h2><form id="question-create" class="admin-form wide"><label>Question<input id="question-text" required placeholder="Write your question"></label><label>Option A<input class="opt-text" required></label><label>Option B<input class="opt-text" required></label><label>Option C<input class="opt-text" required></label><label>Option D<input class="opt-text" required></label><label class="option-toggle"><input id="enable-option-e" type="checkbox"> Add optional fifth answer (E)</label><label id="option-e-wrap" class="hidden">Option E<input class="opt-text"></label><label>Correct option<select id="correct-opt"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><button class="btn primary">Save question</button></form><div id="question-msg"></div><div class="manage-list">${(questions||[]).map(x=>`<div class="manage-item"><span>${esc(x.question_text)}</span><small>${x.marks} mark(s)</small><button class="text-btn" data-edit-question="${x.id}">Edit</button><button class="text-btn" data-delete-question="${x.id}">Delete</button></div>`).join("")}</div>`;
- $$("[data-edit-question]").forEach(b=>b.onclick=async()=>{const qid=b.dataset.editQuestion;const {data:qrow,error}=await supabase.from("questions").select("*").eq("id",qid).single();if(error)return toast(error.message,"error");const {data:opts,error:oe}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");if(oe)return toast(oe.message,"error");const text=await uiPrompt("Edit question",qrow.question_text);if(text===null)return;const updated=[];for(let i=0;i<4;i++){const v=await uiPrompt("Option "+String.fromCharCode(65+i),opts?.[i]?.option_text||"");if(v===null)return;updated.push(v.trim());}const includeFifth=await uiConfirm("Include an optional fifth answer (E)?");if(includeFifth){const v=await uiPrompt("Option E",opts?.[4]?.option_text||"");if(v===null)return;updated.push(v.trim());}const currentCorrect=(opts||[]).findIndex(o=>o.is_correct),defaultCorrect=Math.min(updated.length,Math.max(1,currentCorrect+1));const correct=await uiPrompt("Correct option number (1–"+updated.length+")",String(defaultCorrect));if(correct===null)return;const ci=Number(correct)-1;if(!text.trim()||updated.some(v=>!v)||!Number.isInteger(ci)||ci<0||ci>=updated.length)return toast("Please complete the question, all options and choose the correct answer.","error");const {error:ue}=await supabase.from("questions").update({question_text:text.trim()}).eq("id",qid);if(ue)return toast(ue.message,"error");for(let i=0;i<updated.length;i++){const row=opts?.[i];const payload={question_id:qid,option_text:updated[i],is_correct:i===ci,sort_order:i+1};const result=row?await supabase.from("options").update(payload).eq("id",row.id):await supabase.from("options").insert(payload);if(result.error)return toast(result.error.message,"error");}const removed=(opts||[]).slice(updated.length);if(removed.length){const {error:de}=await supabase.from("options").delete().in("id",removed.map(o=>o.id));if(de)return toast(de.message,"error");}await questionEditor(id);});
+ let editingQuestionId=null;
+ $$("[data-edit-question]").forEach(b=>b.onclick=async()=>{
+  const qid=b.dataset.editQuestion;
+  const {data:qrow,error:qError}=await supabase.from("questions").select("*").eq("id",qid).single();
+  if(qError)return toast(qError.message,"error");
+  const {data:existingOptions,error:optionsError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");
+  if(optionsError)return toast(optionsError.message,"error");
+  if(!existingOptions||existingOptions.length<4)return toast("This question does not have all four required answer options.","error");
+  editingQuestionId=qid;
+  $("#question-text").value=qrow.question_text||"";
+  const optionInputs=$$(".opt-text");
+  optionInputs.forEach((input,index)=>{input.value=existingOptions[index]?.option_text||"";});
+  const hasFifth=existingOptions.length>4;
+  fifthToggle.checked=hasFifth;
+  fifthWrap.classList.toggle("hidden",!hasFifth);
+  if(hasFifth&&!correctSelect.querySelector('option[value="4"]'))correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');
+  if(!hasFifth)correctSelect.querySelector('option[value="4"]')?.remove();
+  const correctIndex=existingOptions.findIndex(option=>option.is_correct);
+  correctSelect.value=String(Math.max(0,correctIndex));
+  $("#question-create button[type=submit]").textContent="Update question and answers";
+  $("#question-text").focus();
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+ });
  $$("[data-delete-question]").forEach(b=>b.onclick=async()=>{if(!(await uiConfirm("This question will be permanently deleted.",{danger:true})))return;const {error}=await supabase.from("questions").delete().eq("id",b.dataset.deleteQuestion);if(error)toast(error.message,"error");else questionEditor(id);});
- const fifthToggle=$("#enable-option-e"),fifthWrap=$("#option-e-wrap"),correctSelect=$("#correct-opt");fifthToggle.onchange=()=>{fifthWrap.classList.toggle("hidden",!fifthToggle.checked);const existing=correctSelect.querySelector('option[value="4"]');if(fifthToggle.checked&&!existing)correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');if(!fifthToggle.checked){existing?.remove();if(correctSelect.value==="4")correctSelect.value="3";}};$("#question-create").onsubmit=async e=>{e.preventDefault();try{const fifthInput=fifthWrap.querySelector("input"),texts=$$(".opt-text").filter(x=>x!==fifthInput||fifthToggle.checked).map(x=>x.value.trim()),correct=Number($("#correct-opt").value),questionText=$("#question-text").value.trim();if(!questionText)throw Error("Please enter the question.");if(texts.some(x=>!x))throw Error("Please fill in every enabled answer option.");if(!Number.isInteger(correct)||correct<0||correct>=texts.length)throw Error("Please choose a valid correct answer.");const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:questionText,sort_order:(questions?.length||0)+1}).select().single();if(error)throw error;const {error:oe}=await supabase.from("options").insert(texts.map((t,i)=>({question_id:question.id,option_text:t,is_correct:i===correct,sort_order:i+1})));if(oe){await supabase.from("questions").delete().eq("id",question.id);throw oe;}await questionEditor(id);msg($("#question-msg"),"Question saved. Add the next question to this same quiz.");}catch(x){msg($("#question-msg"),x.message||"Could not save the question.",true)}};
+ const fifthToggle=$("#enable-option-e"),fifthWrap=$("#option-e-wrap"),correctSelect=$("#correct-opt");fifthToggle.onchange=()=>{fifthWrap.classList.toggle("hidden",!fifthToggle.checked);const existing=correctSelect.querySelector('option[value="4"]');if(fifthToggle.checked&&!existing)correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');if(!fifthToggle.checked){existing?.remove();if(correctSelect.value==="4")correctSelect.value="3";}};$("#question-create").onsubmit=async e=>{
+  e.preventDefault();
+  const button=$("#question-create button[type=submit]");
+  button.disabled=true;
+  try{
+   const fifthInput=fifthWrap.querySelector("input");
+   const inputs=$$(".opt-text");
+   const texts=inputs.filter(x=>x!==fifthInput||fifthToggle.checked).map(x=>x.value.trim());
+   const correct=Number(correctSelect.value),questionText=$("#question-text").value.trim();
+   if(!questionText)throw Error("Please enter the question.");
+   if(texts.length<4||texts.some(x=>!x))throw Error("Please fill in every enabled answer option.");
+   if(!Number.isInteger(correct)||correct<0||correct>=texts.length)throw Error("Please choose a valid correct answer.");
+   if(editingQuestionId){
+    const qid=editingQuestionId;
+    const {data:oldOptions,error:readError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");
+    if(readError)throw readError;
+    const {error:updateQuestionError}=await supabase.from("questions").update({question_text:questionText}).eq("id",qid);
+    if(updateQuestionError)throw updateQuestionError;
+    for(let i=0;i<texts.length;i++){
+     const payload={question_id:qid,option_text:texts[i],is_correct:i===correct,sort_order:i+1};
+     const oldRow=oldOptions?.[i];
+     const result=oldRow?await supabase.from("options").update(payload).eq("id",oldRow.id):await supabase.from("options").insert(payload);
+     if(result.error)throw result.error;
+    }
+    const removed=(oldOptions||[]).slice(texts.length);
+    if(removed.length){
+     const {error:deleteOptionsError}=await supabase.from("options").delete().in("id",removed.map(option=>option.id));
+     if(deleteOptionsError)throw deleteOptionsError;
+    }
+    editingQuestionId=null;
+    await questionEditor(id);
+    toast("Question and answers updated successfully.");
+   }else{
+    const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:questionText,sort_order:(questions?.length||0)+1}).select().single();
+    if(error)throw error;
+    const {error:optionError}=await supabase.from("options").insert(texts.map((text,index)=>({question_id:question.id,option_text:text,is_correct:index===correct,sort_order:index+1})));
+    if(optionError){await supabase.from("questions").delete().eq("id",question.id);throw optionError;}
+    await questionEditor(id);
+    msg($("#question-msg"),"Question saved. Add the next question to this same quiz.");
+   }
+  }catch(error){msg($("#question-msg"),error.message||"Could not save the question.",true);}
+  finally{if(button.isConnected)button.disabled=false;}
+ };
 }
 
 async function sitePopupsTab(){
