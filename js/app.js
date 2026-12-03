@@ -789,7 +789,7 @@ async function advertisementsTab(){
    msg($("#quizhub-ad-feedback"),error.message,true);
   }finally{if(button.isConnected)button.disabled=false;}
  };
- $("[data-ad-toggle]").forEach(button=>button.onclick=async()=>{
+ $$("[data-ad-toggle]").forEach(button=>button.onclick=async()=>{
   button.disabled=true;
   try{
    const activate=button.dataset.active!=="true";
@@ -798,7 +798,7 @@ async function advertisementsTab(){
    await advertisementsTab();toast(activate?"Advertisement activated.":"Advertisement deactivated.");
   }catch(error){toast(error.message||"Could not update advertisement.","error");button.disabled=false;}
  });
- $("[data-ad-delete]").forEach(button=>button.onclick=async()=>{
+ $$("[data-ad-delete]").forEach(button=>button.onclick=async()=>{
   if(!confirm("Delete this advertisement permanently?"))return;
   button.disabled=true;
   try{
