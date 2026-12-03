@@ -204,7 +204,7 @@ button,.btn,a{-webkit-tap-highlight-color:transparent}
 .student-quiz-info{min-width:0;width:100%}
 .student-quiz-info strong{display:block;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .student-quiz-info span{display:block;margin-top:7px;color:var(--muted);font-size:11px}
-.student-quiz-info .student-quiz-completed{display:inline-flex;width:max-content;align-items:center;justify-content:center;gap:7px;align-self:flex-end;margin:10px 0 0 auto;padding:8px 15px;border:1px solid #86d9a8;border-radius:999px;background:linear-gradient(135deg,#e4fbed,#c9f4d9);color:#087a43;font-size:13px;font-weight:850;letter-spacing:.2px;box-shadow:0 3px 10px rgba(22,163,74,.13);}
+.student-quiz-info .student-quiz-completed{display:flex;width:max-content;align-items:center;justify-content:center;gap:7px;margin:10px 0 0 auto;padding:8px 15px;border:1px solid #86d9a8;border-radius:999px;background:linear-gradient(135deg,#e4fbed,#c9f4d9);color:#087a43;font-size:13px;font-weight:850;letter-spacing:.2px;box-shadow:0 3px 10px rgba(22,163,74,.13);}
 .student-quiz-card .btn{align-self:stretch}
 .no-quiz{font-size:12px;margin:0}
 @media(max-width:760px){.student-quiz-grid{grid-template-columns:minmax(0,1fr)}.student-quiz-card{padding:14px}.student-quiz-card .btn{width:100%;min-height:42px}}
