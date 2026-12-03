@@ -604,7 +604,7 @@ async function sitePopupsTab(){
   }catch(x){msg($("#site-popup-admin-feedback"),x.message,true);}
   finally{if(button.isConnected)button.disabled=false;}
  };
- $("[data-popup-toggle]").forEach(button=>button.onclick=async()=>{
+ $$("[data-popup-toggle]").forEach(button=>button.onclick=async()=>{
   button.disabled=true;
   try{
    const activate=button.dataset.active!=="true";
@@ -614,7 +614,7 @@ async function sitePopupsTab(){
    toast(activate?"Popup message activated.":"Popup message deactivated.");
   }catch(x){toast(x.message||"Could not update popup message.","error");button.disabled=false;}
  });
- $("[data-popup-delete]").forEach(button=>button.onclick=async()=>{
+ $$("[data-popup-delete]").forEach(button=>button.onclick=async()=>{
   if(!confirm("Delete this popup message permanently?"))return;
   button.disabled=true;
   try{const {error:deleteError}=await supabase.from("site_popups").delete().eq("id",button.dataset.popupDelete);if(deleteError)throw deleteError;await sitePopupsTab();toast("Popup message deleted.");}
