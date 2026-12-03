@@ -1,0 +1,115 @@
+/* QuizHub student dashboard — subtle decorative motion only.
+   No layout, content, or application behaviour is changed. */
+#student-dashboard-content .welcome{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+}
+#student-dashboard-content .welcome::before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ width:190px;
+ height:190px;
+ right:7%;
+ top:-112px;
+ border:1px solid rgba(126,112,238,.20);
+ border-radius:50%;
+ box-shadow:0 0 0 19px rgba(126,112,238,.035),0 0 0 39px rgba(126,112,238,.025);
+ pointer-events:none;
+ animation:qh-orbit 18s linear infinite;
+}
+#student-dashboard-content .welcome::after{
+ content:"✦";
+ position:absolute;
+ right:8%;
+ bottom:19px;
+ color:#8b7cf0;
+ font-size:25px;
+ line-height:1;
+ opacity:.58;
+ pointer-events:none;
+ animation:qh-twinkle 3.2s ease-in-out infinite;
+}
+#student-dashboard-content .welcome>div,
+#student-dashboard-content .welcome>.chip{
+ position:relative;
+ z-index:1;
+}
+#student-dashboard-content .analytics-stat{
+ position:relative;
+ overflow:hidden;
+ transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
+}
+#student-dashboard-content .analytics-stat::after{
+ content:"✧";
+ position:absolute;
+ top:12px;
+ right:14px;
+ color:#8b7cf0;
+ font-size:19px;
+ opacity:.42;
+ pointer-events:none;
+ animation:qh-twinkle 3.8s ease-in-out infinite;
+}
+#student-dashboard-content .analytics-stat:hover{
+ transform:translateY(-3px);
+ box-shadow:0 13px 28px rgba(58,75,130,.10);
+}
+#student-dashboard-content .analytics-stat:nth-child(2)::after{animation-delay:.7s}
+#student-dashboard-content .analytics-stat:nth-child(3)::after{animation-delay:1.4s}
+#student-dashboard-content .analytics-stat:nth-child(4)::after{animation-delay:2.1s}
+#student-dashboard-content .subject-select-card{
+ position:relative;
+ overflow:hidden;
+ transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+#student-dashboard-content .subject-select-card::after{
+ content:"✦";
+ position:absolute;
+ top:17px;
+ right:18px;
+ color:#8b7cf0;
+ font-size:16px;
+ opacity:0;
+ transform:scale(.7) rotate(-20deg);
+ transition:opacity .22s ease,transform .22s ease;
+ pointer-events:none;
+}
+#student-dashboard-content .subject-select-card:hover{
+ transform:translateY(-3px);
+ box-shadow:0 13px 28px rgba(58,75,130,.10);
+ border-color:rgba(126,112,238,.35);
+}
+#student-dashboard-content .subject-select-card:hover::after{
+ opacity:.7;
+ transform:scale(1) rotate(0);
+}
+#student-dashboard-content .student-quiz-card{
+ transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#student-dashboard-content .student-quiz-card:hover{
+ transform:translateY(-2px);
+ box-shadow:0 12px 25px rgba(58,75,130,.09);
+ border-color:rgba(126,112,238,.30);
+}
+@keyframes qh-orbit{
+ from{transform:rotate(0deg)}
+ to{transform:rotate(360deg)}
+}
+@keyframes qh-twinkle{
+ 0%,100%{opacity:.32;transform:scale(.88) rotate(-8deg)}
+ 50%{opacity:.78;transform:scale(1.12) rotate(8deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ #student-dashboard-content .welcome::before,
+ #student-dashboard-content .welcome::after,
+ #student-dashboard-content .analytics-stat::after{animation:none!important}
+ #student-dashboard-content .analytics-stat,
+ #student-dashboard-content .subject-select-card,
+ #student-dashboard-content .subject-select-card::after,
+ #student-dashboard-content .student-quiz-card{transition:none!important}
+ #student-dashboard-content .analytics-stat:hover,
+ #student-dashboard-content .subject-select-card:hover,
+ #student-dashboard-content .student-quiz-card:hover{transform:none!important}
+}
