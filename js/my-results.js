@@ -36,7 +36,7 @@ function downloadResultsPDF(attempts){
  const earned=attempts.reduce((s,a)=>s+num(a.score),0);
  const possible=attempts.reduce((s,a)=>s+num(a.total_marks),0);
  const rows=attempts.map((a,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(a.quizzes?.title||"Quiz")+'</td><td>'+esc(a.quizzes?.lessons?.subjects?.name||"—")+'</td><td>'+esc(date(a.completed_at))+'</td><td>'+fmt(a.score)+' / '+fmt(a.total_marks)+'</td><td>'+Math.round(pct(a.percentage))+'%</td></tr>').join("");
- const printWindow=window.open("","_blank","noopener,noreferrer");
+ const printWindow=window.open("","_blank");
  if(!printWindow){alert("Please allow pop-ups for QuizHub to create your PDF report.");return;}
  printWindow.document.open();
  printWindow.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QuizHub - Results Report</title><style>
