@@ -689,77 +689,112 @@ async function quizTab(){
  $$("[data-delete-quiz]").forEach(b=>b.onclick=async()=>{if(!(await uiConfirm("This will permanently delete the quiz, its questions and all student attempts/results. This cannot be undone.",{danger:true})))return;const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);if(error)toast(error.message,"error");else quizTab();});
 }
 async function questionEditor(id){
- const box=$("#question-editor");const {data:q}=await supabase.from("quizzes").select("title").eq("id",id).single();const {data:questions}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
- box.innerHTML=`<hr><span class="eyebrow">QUESTION EDITOR</span><h2>${esc(q?.title)}</h2><form id="question-create" class="admin-form wide"><label>Question<input id="question-text" required placeholder="Write your question"></label><label>Option A<input class="opt-text" required></label><label>Option B<input class="opt-text" required></label><label>Option C<input class="opt-text" required></label><label>Option D<input class="opt-text" required></label><label class="option-toggle"><input id="enable-option-e" type="checkbox"> Add optional fifth answer (E)</label><label id="option-e-wrap" class="hidden">Option E<input class="opt-text"></label><label>Correct option<select id="correct-opt"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><button class="btn primary" type="submit">Save question</button></form><div id="question-msg"></div><div class="manage-list">${(questions||[]).map(x=>`<div class="manage-item"><span>${esc(x.question_text)}</span><small>${x.marks} mark(s)</small><button class="text-btn" data-edit-question="${x.id}">Edit</button><button class="text-btn" data-delete-question="${x.id}">Delete</button></div>`).join("")}</div>`;
+ const box=$("#question-editor");
+ const {data:quiz,error:quizError}=await supabase.from("quizzes").select("title").eq("id",id).single();
+ if(quizError)return msg(box,quizError.message,true);
+ const {data:questions,error:questionsError}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
+ if(questionsError)return msg(box,questionsError.message,true);
+ const letters=["A","B","C","D","E"];
+ const slots=Array.from({length:5},(_,i)=>{
+  const optionFields=["A","B","C","D"].map(letter=>'<label>Option '+letter+'<input class="bulk-option" data-option="'+letter+'" placeholder="Answer '+letter+'"></label>').join("");
+  return '<section class="question-bulk-card" data-question-slot="'+i+'"><div class="question-bulk-heading"><h3>Question '+(i+1)+'</h3><span>Optional</span></div><label>Question<textarea class="bulk-question-text" rows="2" placeholder="Write question '+(i+1)+'"></textarea></label><div class="question-bulk-options">'+optionFields+'</div><label class="option-toggle"><input class="bulk-enable-e" type="checkbox"> Add optional answer E</label><label class="bulk-option-e hidden">Option E<input class="bulk-option" data-option="E" placeholder="Answer E"></label><label>Correct answer<select class="bulk-correct">'+letters.map((letter,i)=>'<option value="'+letter+'" '+(i===0?'selected':'')+'>'+letter+'</option>').join("")+'</select></label></section>';
+ }).join("");
+ box.innerHTML='<hr><span class="eyebrow">QUESTION EDITOR</span><h2>'+esc(quiz.title)+'</h2><section class="question-import-panel"><div><span class="eyebrow">BULK IMPORT</span><h3>Paste questions from ChatGPT</h3><p class="muted">Copy all five questions and answers together from ChatGPT, paste them here, then choose “Fill questions”.</p></div><textarea id="question-bulk-paste" rows="9" placeholder="QUESTION 1: What is ...?&#10;A) ...&#10;B) ...&#10;C) ...&#10;D) ...&#10;CORRECT ANSWER: B&#10;&#10;QUESTION 2: ..."></textarea><div class="question-import-actions"><button type="button" class="btn ghost" id="question-copy-format">Copy ChatGPT format</button><button type="button" class="btn primary" id="question-parse-paste">Fill questions</button></div><p class="muted question-import-hint">Format: QUESTION 1: question text, then A), B), C), D), and CORRECT ANSWER: B. Repeat up to QUESTION 5.</p></section><form id="question-create" class="question-bulk-form"><div class="question-bulk-grid">'+slots+'</div><div class="question-bulk-submit"><button class="btn primary" type="submit">Save all completed questions</button><span class="muted">Empty question slots are ignored. You can save from 1 to 5 questions.</span></div></form><div id="question-msg"></div><h2 class="subheading">Questions already added</h2><div class="manage-list">'+((questions||[]).map(x=>'<div class="manage-item"><span>'+esc(x.question_text)+'</span><small>'+x.marks+' mark(s)</small><button class="text-btn" data-edit-question="'+x.id+'">Edit</button><button class="text-btn" data-delete-question="'+x.id+'">Delete</button></div>').join("")||'<div class="empty">No questions have been added yet.</div>')+'</div>';
+ const getSlot=i=>box.querySelector('[data-question-slot="'+i+'"]');
+ box.querySelectorAll("[data-question-slot]").forEach(slot=>{
+  slot.querySelector(".bulk-enable-e").onchange=()=>{
+   const enabled=slot.querySelector(".bulk-enable-e").checked,wrap=slot.querySelector(".bulk-option-e"),select=slot.querySelector(".bulk-correct");
+   wrap.classList.toggle("hidden",!enabled);
+   const option=select.querySelector('option[value="E"]');
+   if(enabled&&!option)select.insertAdjacentHTML("beforeend",'<option value="E">E</option>');
+   if(!enabled){option?.remove();if(select.value==="E")select.value="A";}
+  };
+ });
+ const formatInstructions="Create up to 5 multiple-choice questions using EXACTLY this format. Keep each question in its own block. Use four answers A-D, and identify one correct answer. Add answer E only if needed. Do not add markdown tables or explanations outside the blocks.\n\nQUESTION 1: Write the question here\nA) First answer\nB) Second answer\nC) Third answer\nD) Fourth answer\nCORRECT ANSWER: B\n\nQUESTION 2: Write the next question here\nA) First answer\nB) Second answer\nC) Third answer\nD) Fourth answer\nCORRECT ANSWER: D\n\nContinue with QUESTION 3, QUESTION 4 and QUESTION 5 only when needed.";
+ $("#question-copy-format").onclick=()=>{GenUI.copy(formatInstructions);toast("ChatGPT format copied.");};
+ function parseBulkText(raw){
+  const lines=raw.replace(/\r/g,"").split("\n"),blocks=[];let current=null,activeOption="";
+  const startPattern=/^(?:QUESTION|Q)\s*([1-5])\s*[:.)-]\s*(.*)$/i,simplePattern=/^([1-5])[.)]\s+(.+)$/;
+  for(const original of lines){
+   const line=original.trim();if(!line)continue;
+   const heading=line.match(startPattern)||line.match(simplePattern);
+   if(heading){current={number:Number(heading[1]),question:(heading[2]||"").trim(),options:{},correct:"A"};blocks.push(current);activeOption="";continue;}
+   if(!current)continue;
+   const correct=line.match(/^(?:CORRECT(?:\s+ANSWER)?|ANSWER|නිවැරදි\s*පිළිතුර)\s*[:=-]\s*([A-E])/i);
+   if(correct){current.correct=correct[1].toUpperCase();activeOption="";continue;}
+   const option=line.match(/^([A-E])\s*[\).:-]\s*(.*)$/i);
+   if(option){activeOption=option[1].toUpperCase();current.options[activeOption]=option[2].trim();continue;}
+   if(activeOption)current.options[activeOption]+=(current.options[activeOption]?" ":"")+line;
+   else current.question+=(current.question?" ":"")+line;
+  }
+  return blocks.slice(0,5);
+ }
+ $("#question-parse-paste").onclick=()=>{
+  const raw=$("#question-bulk-paste").value.trim();if(!raw)return toast("Paste the questions from ChatGPT first.","error");
+  const parsed=parseBulkText(raw);if(!parsed.length)return toast("Could not recognise the question format. Use the Copy ChatGPT format guide.","error");
+  parsed.forEach((item,index)=>{
+   const slot=getSlot(index);slot.querySelector(".bulk-question-text").value=item.question;
+   ["A","B","C","D","E"].forEach(letter=>{const input=slot.querySelector('[data-option="'+letter+'"]');if(input)input.value=item.options[letter]||"";});
+   const hasE=Boolean(item.options.E);slot.querySelector(".bulk-enable-e").checked=hasE;slot.querySelector(".bulk-option-e").classList.toggle("hidden",!hasE);
+   const select=slot.querySelector(".bulk-correct");if(hasE&&!select.querySelector('option[value="E"]'))select.insertAdjacentHTML("beforeend",'<option value="E">E</option>');if(!hasE)select.querySelector('option[value="E"]')?.remove();select.value=item.correct||"A";
+  });
+  toast(parsed.length+" question slot(s) filled. Check them and save.");
+ };
  let editingQuestionId=null;
- $$("[data-edit-question]").forEach(b=>b.onclick=async()=>{
-  const qid=b.dataset.editQuestion;
-  const {data:qrow,error:qError}=await supabase.from("questions").select("*").eq("id",qid).single();
-  if(qError)return toast(qError.message,"error");
-  const {data:existingOptions,error:optionsError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");
-  if(optionsError)return toast(optionsError.message,"error");
-  if(!existingOptions||existingOptions.length<4)return toast("This question does not have all four required answer options.","error");
-  editingQuestionId=qid;
-  $("#question-text").value=qrow.question_text||"";
-  const optionInputs=$$(".opt-text");
-  optionInputs.forEach((input,index)=>{input.value=existingOptions[index]?.option_text||"";});
-  const hasFifth=existingOptions.length>4;
-  fifthToggle.checked=hasFifth;
-  fifthWrap.classList.toggle("hidden",!hasFifth);
-  if(hasFifth&&!correctSelect.querySelector('option[value="4"]'))correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');
-  if(!hasFifth)correctSelect.querySelector('option[value="4"]')?.remove();
-  const correctIndex=existingOptions.findIndex(option=>option.is_correct);
-  correctSelect.value=String(Math.max(0,correctIndex));
-  $("#question-create button[type=submit]").textContent="Update question and answers";
-  $("#question-text").focus();
+ $$("[data-edit-question]").forEach(button=>button.onclick=async()=>{
+  const qid=button.dataset.editQuestion;
+  const {data:qrow,error:qError}=await supabase.from("questions").select("*").eq("id",qid).single();if(qError)return toast(qError.message,"error");
+  const {data:opts,error:optionError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");if(optionError)return toast(optionError.message,"error");
+  if(!opts||opts.length<4)return toast("This question does not have all four required answer options.","error");
+  box.querySelectorAll("[data-question-slot]").forEach((slot,index)=>{if(index!==0){slot.querySelector(".bulk-question-text").value="";slot.querySelectorAll(".bulk-option").forEach(input=>input.value="");}});
+  const slot=getSlot(0);editingQuestionId=qid;slot.querySelector(".bulk-question-text").value=qrow.question_text||"";
+  ["A","B","C","D","E"].forEach((letter,index)=>{const input=slot.querySelector('[data-option="'+letter+'"]');if(input)input.value=opts[index]?.option_text||"";});
+  const hasE=opts.length>4;slot.querySelector(".bulk-enable-e").checked=hasE;slot.querySelector(".bulk-option-e").classList.toggle("hidden",!hasE);
+  const select=slot.querySelector(".bulk-correct");if(hasE&&!select.querySelector('option[value="E"]'))select.insertAdjacentHTML("beforeend",'<option value="E">E</option>');if(!hasE)select.querySelector('option[value="E"]')?.remove();select.value=letters[Math.max(0,opts.findIndex(o=>o.is_correct))]||"A";
   box.scrollIntoView({behavior:"smooth",block:"start"});
  });
- $$("[data-delete-question]").forEach(b=>b.onclick=async()=>{if(!(await uiConfirm("This question will be permanently deleted.",{danger:true})))return;const {error}=await supabase.from("questions").delete().eq("id",b.dataset.deleteQuestion);if(error)toast(error.message,"error");else questionEditor(id);});
- const fifthToggle=$("#enable-option-e"),fifthWrap=$("#option-e-wrap"),correctSelect=$("#correct-opt");fifthToggle.onchange=()=>{fifthWrap.classList.toggle("hidden",!fifthToggle.checked);const existing=correctSelect.querySelector('option[value="4"]');if(fifthToggle.checked&&!existing)correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');if(!fifthToggle.checked){existing?.remove();if(correctSelect.value==="4")correctSelect.value="3";}};$("#question-create").onsubmit=async e=>{
-  e.preventDefault();
-  const button=$("#question-create button[type=submit]");
-  button.disabled=true;
+ $$("[data-delete-question]").forEach(button=>button.onclick=async()=>{
+  if(!(await uiConfirm("This question will be permanently deleted.",{danger:true})))return;
+  const {error}=await supabase.from("questions").delete().eq("id",button.dataset.deleteQuestion);if(error)toast(error.message,"error");else questionEditor(id);
+ });
+ $("#question-create").onsubmit=async event=>{
+  event.preventDefault();const submitButton=$('#question-create button[type="submit"]');submitButton.disabled=true;
   try{
-   const fifthInput=fifthWrap.querySelector("input");
-   const inputs=$$(".opt-text");
-   const texts=inputs.filter(x=>x!==fifthInput||fifthToggle.checked).map(x=>x.value.trim());
-   const correct=Number(correctSelect.value),questionText=$("#question-text").value.trim();
-   if(!questionText)throw Error("Please enter the question.");
-   if(texts.length<4||texts.some(x=>!x))throw Error("Please fill in every enabled answer option.");
-   if(!Number.isInteger(correct)||correct<0||correct>=texts.length)throw Error("Please choose a valid correct answer.");
+   const completed=[];
+   box.querySelectorAll("[data-question-slot]").forEach((slot,index)=>{
+    const questionText=slot.querySelector(".bulk-question-text").value.trim(),enabledE=slot.querySelector(".bulk-enable-e").checked,activeLetters=enabledE?["A","B","C","D","E"]:["A","B","C","D"],optionTexts=activeLetters.map(letter=>slot.querySelector('[data-option="'+letter+'"]').value.trim());
+    if(!questionText&&!optionTexts.some(Boolean))return;
+    if(!questionText||optionTexts.some(value=>!value))throw Error("Question "+(index+1)+" is partly filled. Complete its question and every enabled answer, or leave that slot completely empty.");
+    const correct=slot.querySelector(".bulk-correct").value;if(!activeLetters.includes(correct))throw Error("Choose a valid correct answer for Question "+(index+1)+".");
+    completed.push({questionText,options:optionTexts,correctIndex:activeLetters.indexOf(correct),slot:index});
+   });
+   if(!completed.length)throw Error("Please enter at least one complete question.");
+   if(editingQuestionId&&completed.length!==1)throw Error("When editing an existing question, fill only Question 1.");
    if(editingQuestionId){
     const qid=editingQuestionId;
-    const {data:oldOptions,error:readError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");
-    if(readError)throw readError;
-    const {error:updateQuestionError}=await supabase.from("questions").update({question_text:questionText}).eq("id",qid);
-    if(updateQuestionError)throw updateQuestionError;
-    for(let i=0;i<texts.length;i++){
-     const payload={question_id:qid,option_text:texts[i],is_correct:i===correct,sort_order:i+1};
-     const oldRow=oldOptions?.[i];
-     const result=oldRow?await supabase.from("options").update(payload).eq("id",oldRow.id):await supabase.from("options").insert(payload);
-     if(result.error)throw result.error;
+    const {data:oldOptions,error:readError}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");if(readError)throw readError;
+    const {error:updateError}=await supabase.from("questions").update({question_text:completed[0].questionText}).eq("id",qid);if(updateError)throw updateError;
+    for(let i=0;i<completed[0].options.length;i++){
+     const payload={question_id:qid,option_text:completed[0].options[i],is_correct:i===completed[0].correctIndex,sort_order:i+1},old=oldOptions?.[i];
+     const result=old?await supabase.from("options").update(payload).eq("id",old.id):await supabase.from("options").insert(payload);if(result.error)throw result.error;
     }
-    const removed=(oldOptions||[]).slice(texts.length);
-    if(removed.length){
-     const {error:deleteOptionsError}=await supabase.from("options").delete().in("id",removed.map(option=>option.id));
-     if(deleteOptionsError)throw deleteOptionsError;
-    }
-    editingQuestionId=null;
-    await questionEditor(id);
-    toast("Question and answers updated successfully.");
+    const removed=(oldOptions||[]).slice(completed[0].options.length);if(removed.length){const {error}=await supabase.from("options").delete().in("id",removed.map(x=>x.id));if(error)throw error;}
+    editingQuestionId=null;await questionEditor(id);toast("Question and answers updated successfully.");
    }else{
-    const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:questionText,sort_order:(questions?.length||0)+1}).select().single();
-    if(error)throw error;
-    const {error:optionError}=await supabase.from("options").insert(texts.map((text,index)=>({question_id:question.id,option_text:text,is_correct:index===correct,sort_order:index+1})));
-    if(optionError){await supabase.from("questions").delete().eq("id",question.id);throw optionError;}
-    await questionEditor(id);
-    msg($("#question-msg"),"Question saved. Add the next question to this same quiz.");
+    const inserted=[];
+    try{
+     for(const item of completed){
+      const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:item.questionText,sort_order:(questions?.length||0)+item.slot+1}).select().single();if(error)throw error;
+      inserted.push(question.id);
+      const {error:optionsError}=await supabase.from("options").insert(item.options.map((text,index)=>({question_id:question.id,option_text:text,is_correct:index===item.correctIndex,sort_order:index+1})));if(optionsError)throw optionsError;
+     }
+    }catch(error){if(inserted.length)await supabase.from("questions").delete().in("id",inserted);throw error;}
+    await questionEditor(id);toast(completed.length+" question(s) saved successfully.");
    }
-  }catch(error){msg($("#question-msg"),error.message||"Could not save the question.",true);}
-  finally{if(button.isConnected)button.disabled=false;}
+  }catch(error){msg($("#question-msg"),error.message||"Could not save questions.",true);}
+  finally{if(submitButton.isConnected)submitButton.disabled=false;}
  };
 }
-
 async function sitePopupsTab(){
  const c=$("#admin-content");if(!c)return;
  const {data:items,error}=await supabase.from("site_popups").select("id,title,message,is_active,created_at,updated_at").order("created_at",{ascending:false});
