@@ -181,3 +181,51 @@ body.site-popup-open{overflow:hidden!important}
  .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
  .site-popup-card.quizhub-ad-card .quizhub-ad-image{max-height:calc(100dvh - 82px)!important}
 }
+
+
+/* Tighten the advertisement frame to the actual artwork dimensions. */
+.site-popup-card.quizhub-ad-card{
+ width:fit-content!important;
+ max-width:calc(100vw - 24px)!important;
+ padding:4px!important;
+ align-items:center!important;
+}
+.site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap{
+ width:auto!important;
+ max-width:calc(100vw - 32px)!important;
+}
+.site-popup-card.quizhub-ad-card .quizhub-ad-image{
+ max-width:calc(100vw - 32px)!important;
+}
+.site-popup-card.quizhub-ad-card .site-popup-kicker{
+ align-self:stretch!important;
+ justify-content:center!important;
+ margin-bottom:4px!important;
+}
+.site-popup-card.quizhub-ad-card .quizhub-ad-title,
+.site-popup-card.quizhub-ad-card .quizhub-ad-countdown{
+ max-width:100%!important;
+ text-align:center!important;
+}
+@media(max-width:760px){
+ .site-popup-card.quizhub-ad-card{
+  width:fit-content!important;
+  max-width:calc(100vw - 8px)!important;
+  padding:2px!important;
+ }
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image{
+  max-width:calc(100vw - 12px)!important;
+ }
+ .site-popup-card.quizhub-ad-card .site-popup-kicker{margin-bottom:3px!important}
+}
+@media(max-width:420px){
+ .site-popup-card.quizhub-ad-card{
+  max-width:calc(100vw - 4px)!important;
+  padding:1px!important;
+ }
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image{
+  max-width:calc(100vw - 6px)!important;
+ }
+}
