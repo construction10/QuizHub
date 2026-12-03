@@ -183,11 +183,11 @@ body.site-popup-open{overflow:hidden!important}
 }
 
 
-/* Tighten the advertisement frame to the actual artwork dimensions. */
+/* Keep a very subtle, slightly roomier white frame around the advertisement. */
 .site-popup-card.quizhub-ad-card{
  width:fit-content!important;
  max-width:calc(100vw - 24px)!important;
- padding:4px!important;
+ padding:6px!important;
  align-items:center!important;
 }
 .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap{
@@ -211,7 +211,7 @@ body.site-popup-open{overflow:hidden!important}
  .site-popup-card.quizhub-ad-card{
   width:fit-content!important;
   max-width:calc(100vw - 8px)!important;
-  padding:2px!important;
+  padding:3px!important;
  }
  .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
  .site-popup-card.quizhub-ad-card .quizhub-ad-image{
@@ -222,7 +222,7 @@ body.site-popup-open{overflow:hidden!important}
 @media(max-width:420px){
  .site-popup-card.quizhub-ad-card{
   max-width:calc(100vw - 4px)!important;
-  padding:1px!important;
+  padding:2px!important;
  }
  .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
  .site-popup-card.quizhub-ad-card .quizhub-ad-image{
