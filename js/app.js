@@ -253,17 +253,21 @@ async function initStudent(){
  root.innerHTML=`
  <div id="student-dashboard-content">
  <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
- <section class="glass badge-gallery-preview" id="badge-gallery" aria-label="QuizHub badge gallery">
-  <div class="badge-gallery-heading"><div><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2><span aria-hidden="true">🏅</span> Badge Gallery</h2><p>Explore the milestones you can unlock on QuizHub.</p></div><span class="badge-gallery-count">6 badges</span></div>
-  <div class="badge-gallery-grid">
-   <article class="badge-preview-card"><span class="badge-preview-icon">🌱</span><strong>First Step</strong><small>Complete your first quiz</small><span class="badge-preview-status">🔒 Locked</span></article>
-   <article class="badge-preview-card"><span class="badge-preview-icon">📚</span><strong>Quiz Master</strong><small>Complete 10 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
-   <article class="badge-preview-card"><span class="badge-preview-icon">💯</span><strong>Perfect Score</strong><small>Earn 100% on a quiz</small><span class="badge-preview-status">🔒 Locked</span></article>
-   <article class="badge-preview-card"><span class="badge-preview-icon">🔥</span><strong>7 Day Streak</strong><small>Study 7 days in a row</small><span class="badge-preview-status">🔒 Locked</span></article>
-   <article class="badge-preview-card"><span class="badge-preview-icon">🔎</span><strong>Knowledge Seeker</strong><small>Complete 25 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
-   <article class="badge-preview-card"><span class="badge-preview-icon">🏆</span><strong>Quiz Champion</strong><small>Complete 50 quizzes</small><span class="badge-preview-status">🔒 Locked</span></article>
+ <section class="glass rewards-overview" id="rewards-overview" aria-label="Your XP and level progress">
+  <div class="rewards-overview-head"><div><span class="eyebrow">YOUR QUIZHUB REWARDS</span><h2>⭐ XP &amp; Level Progress</h2><p>Complete different quizzes, build a study streak and unlock rewards.</p></div><span class="rewards-level-pill" id="rewards-level-pill">Level 1</span></div>
+  <div class="rewards-stat-grid">
+   <article class="rewards-stat"><span>⭐ Total XP</span><strong id="rewards-total-xp">0 XP</strong></article>
+   <article class="rewards-stat"><span>🎯 Current level</span><strong id="rewards-level-name">Beginner</strong></article>
+   <article class="rewards-stat"><span>🔥 Daily streak</span><strong id="rewards-current-streak">0 days</strong></article>
+   <article class="rewards-stat"><span>🏅 Quizzes completed</span><strong id="rewards-quiz-count">0</strong></article>
   </div>
-  <p class="badge-gallery-note">Badge progress tracking will appear here when the rewards system is enabled.</p>
+  <div class="rewards-progress-area"><div class="rewards-progress-label"><strong id="rewards-next-level">Next: Learner</strong><span id="rewards-progress-text">0 / 100 XP</span></div><div class="rewards-progress-track"><span id="rewards-progress-fill"></span></div></div>
+  <div class="rewards-activity"><strong>Recent XP activity</strong><div id="rewards-activity-list"><span class="muted">Loading rewards…</span></div></div>
+ </section>
+ <section class="glass badge-gallery-preview" id="badge-gallery" aria-label="QuizHub badge gallery">
+  <div class="badge-gallery-heading"><div><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2><span aria-hidden="true">🏅</span> Badge Gallery</h2><p>Unlock badges as you reach learning milestones.</p></div><span class="badge-gallery-count" id="badge-gallery-count">0 / 6 earned</span></div>
+  <div class="badge-gallery-grid" id="badge-gallery-grid"><div class="empty">Loading your badges…</div></div>
+  <p class="badge-gallery-note" id="badge-gallery-note">Complete quizzes to start unlocking badges.</p>
  </section>
  <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2><span class="qh-inline-icon" aria-hidden="true">📊</span> Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
  <section class="glass profile-panel" id="education">
@@ -318,6 +322,41 @@ async function initStudent(){
   </section>
  </div>`;
 
+  async function loadRewards(){
+   const host=$("#badge-gallery-grid");
+   try{
+    const {data,error}=await supabase.rpc("get_my_rewards");
+    if(error)throw error;
+    const rewards=data||{},xp=Math.max(0,Number(rewards.total_xp)||0);
+    const levels=[{name:"Beginner",min:0},{name:"Learner",min:100},{name:"Explorer",min:250},{name:"Achiever",min:450},{name:"Expert",min:700},{name:"Champion",min:1000},{name:"Master",min:1500},{name:"Legend",min:2200},{name:"Grand Master",min:3000}];
+    let current=0;for(let i=0;i<levels.length;i++){if(xp>=levels[i].min)current=i;}
+    const next=levels[Math.min(current+1,levels.length-1)];
+    const currentLevel=levels[current],isMax=current===levels.length-1;
+    const progress=isMax?100:Math.max(0,Math.min(100,((xp-currentLevel.min)/(next.min-currentLevel.min))*100));
+    $("#rewards-total-xp").textContent=xp.toLocaleString()+" XP";
+    $("#rewards-level-name").textContent=currentLevel.name;
+    $("#rewards-level-pill").textContent="LEVEL "+(current+1);
+    $("#rewards-current-streak").textContent=(Number(rewards.current_streak)||0)+" days";
+    $("#rewards-quiz-count").textContent=Number(rewards.quiz_count)||0;
+    $("#rewards-next-level").textContent=isMax?"Maximum level reached":"Next: "+next.name;
+    $("#rewards-progress-text").textContent=isMax?xp.toLocaleString()+" XP total":xp.toLocaleString()+" / "+next.min.toLocaleString()+" XP";
+    $("#rewards-progress-fill").style.width=progress+"%";
+    const transactions=Array.isArray(rewards.transactions)?rewards.transactions:[];
+    $("#rewards-activity-list").innerHTML=transactions.length?transactions.map(t=>'<div class="rewards-activity-row"><span>'+esc(t.reason||"QuizHub reward")+'</span><strong>+'+Number(t.amount||0)+' XP</strong></div>').join(""):'<span class="muted">Your XP activity will appear here after your first quiz.</span>';
+    const badges=Array.isArray(rewards.badges)?rewards.badges:[];
+    const earned=badges.filter(b=>b.earned).length;
+    $("#badge-gallery-count").textContent=earned+" / "+badges.length+" earned";
+    host.innerHTML=badges.map(b=>'<article class="badge-preview-card '+(b.earned?"is-earned":"is-locked")+'"><span class="badge-preview-icon">'+esc(b.icon||"🏅")+'</span><strong>'+esc(b.name)+'</strong><small>'+esc(b.description)+'</small><span class="badge-preview-status">'+(b.earned?"✓ Earned":"🔒 Locked")+'</span></article>').join("");
+    $("#badge-gallery-note").textContent=earned?"Great work! Keep learning to unlock the remaining badges.":"Complete different quizzes and build your streak to unlock these badges.";
+   }catch(error){
+    $("#rewards-total-xp").textContent="—";
+    $("#rewards-level-name").textContent="Setup needed";
+    $("#rewards-activity-list").innerHTML='<span class="muted">XP rewards are not ready yet. Run QUIZHUB_XP_REWARDS_SETUP.sql in Supabase SQL Editor, then refresh this page.</span>';
+    if(host)host.innerHTML='<div class="empty">Badge progress will appear after the Supabase rewards setup is completed.</div>';
+    console.warn("QuizHub rewards could not be loaded:",error.message);
+   }
+  }
+  loadRewards();
   root.addEventListener("click",e=>{if(e.target.closest("[data-open-mobile-leaderboard]")){$("#student-dashboard-content").classList.add("hidden");$("#mobile-leaderboard-view").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}if(e.target.closest("[data-close-mobile-leaderboard]")){$("#mobile-leaderboard-view").classList.add("hidden");$("#student-dashboard-content").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}});
  $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const fullName=$("#p-name").value.trim();if(!fullName)throw Error("Please enter your name.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:fullName,updated_at:new Date().toISOString()});if(error)throw error;p={...p,full_name:fullName};$("#profile-display-name").textContent=fullName;$(".welcome h1").textContent="Welcome, "+fullName+" 👋";msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
 
@@ -566,9 +605,11 @@ async function initQuiz(){
    try{
     const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers,p_attempt_key:attemptKey});if(error)throw error;
     try{sessionStorage.removeItem(pendingAttemptStorageKey);}catch(_){}
+    let xpEarned=0;
+    try{const {data:xpRow}=await supabase.from("xp_transactions").select("amount").eq("user_id",user.id).eq("source_key","quiz:"+id).maybeSingle();xpEarned=Number(xpRow?.amount)||0;}catch(xpError){console.warn("XP reward display could not be loaded:",xpError.message);}
     $("#quiz-progress-label").textContent="QUIZ COMPLETED";$("#quiz-progress-percent").textContent="100%";$("#quiz-progress-bar").style.width="100%";
     form.classList.add("hidden");
-     $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><p class="quiz-final-summary">Opening your results dashboard…</p><a class="btn primary" href="my-results.html?completed=1">View My Results Now →</a></section>`;
+     $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><p class="quiz-xp-earned">${xpEarned>0?"⭐ You earned +"+xpEarned+" XP!":"ℹ️ No new quiz XP: XP is awarded once per different quiz."}</p><p class="quiz-final-summary">Opening your results dashboard…</p><a class="btn primary" href="my-results.html?completed=1">View My Results Now →</a></section>`;
      setTimeout(()=>{location.href="my-results.html?completed=1";},2500);
    }catch(err){finished=false;submit.disabled=false;submit.textContent="Try saving again";msg($("#quiz-result"),err.message,true);}
   }
