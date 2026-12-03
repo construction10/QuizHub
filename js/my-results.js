@@ -136,7 +136,7 @@ function renderOverview(attempts){
  ];
  root.innerHTML=`
  <section class="mr-hero">
-  <div class="mr-hero-copy"><span class="eyebrow">YOUR PERSONAL PERFORMANCE CENTER</span><h1>My Results <span>✦</span></h1><p>Every attempt is progress. See how far you have come.</p><div class="mr-hero-actions"><a class="mr-back-link" href="student-dashboard.html">← Back to dashboard</a><button class="mr-pdf-button" id="download-results-pdf" type="button"><span aria-hidden="true">↓</span> Download PDF</button><button class="mr-share-button" id="share-result-whatsapp" type="button">WhatsApp Share</button><button class="mr-share-image-button" id="share-result-image" type="button">Share Result Image</button></div></div>
+  <div class="mr-hero-copy"><span class="eyebrow">YOUR PERSONAL PERFORMANCE CENTER</span><h1>My Results <span>✦</span></h1><p>Every attempt is progress. See how far you have come.</p><div class="mr-hero-actions"><a class="mr-back-link" href="student-dashboard.html">← Back to dashboard</a><button class="mr-pdf-button" id="download-results-pdf" type="button"><span aria-hidden="true">↓</span> Download PDF</button><button class="mr-share-button" id="share-result-whatsapp" type="button"><span aria-hidden="true">◉</span> WhatsApp Share</button><button class="mr-share-image-button" id="share-result-image" type="button"><span aria-hidden="true">▧</span> Share Result Image</button></div></div>
   <div class="mr-hero-art" aria-hidden="true"><div class="mr-orbit orbit-one"></div><div class="mr-orbit orbit-two"></div><div class="mr-hero-trophy">🏆</div><span class="mr-spark spark-one">✦</span><span class="mr-spark spark-two">✧</span></div>
  </section>
  <section class="mr-stat-grid">
