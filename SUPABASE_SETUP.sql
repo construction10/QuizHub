@@ -478,6 +478,10 @@ alter table public.quiz_attempts
 create unique index if not exists quiz_attempts_user_attempt_key_uidx
  on public.quiz_attempts(user_id,attempt_key);
 
+-- One stored answer row per question in each attempt.
+create unique index if not exists attempt_answers_attempt_question_uidx
+ on public.attempt_answers(attempt_id,question_id);
+
 -- Remove the old two-argument overload so PostgREST has one unambiguous RPC.
 drop function if exists public.submit_quiz_attempt(uuid,jsonb);
 
