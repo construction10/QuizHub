@@ -23,10 +23,10 @@ async function showActiveSitePopup(user){
   const overlay=document.createElement("div");
   overlay.className="site-popup-backdrop";
   overlay.setAttribute("aria-hidden","false");
-  overlay.innerHTML=`<section class="site-popup-card" role="dialog" aria-modal="true" aria-labelledby="site-popup-title">
+  overlay.innerHTML=`<section class="site-popup-card" role="dialog" aria-modal="true" aria-label="${esc(popup.title?.trim()||"QuizHub announcement")}">
    <button class="site-popup-close" type="button" aria-label="Close message">×</button>
    <span class="site-popup-kicker">QUIZHUB ANNOUNCEMENT</span>
-   <h2 id="site-popup-title">${esc(popup.title||"Announcement")}</h2>
+   ${popup.title?.trim()?`<h2 id="site-popup-title">${esc(popup.title.trim())}</h2>`:""}
    <div class="site-popup-message">${esc(popup.message||"").replace(/\r?\n/g,"<br>")}</div>
    <button class="btn primary site-popup-dismiss" type="button">Got it</button>
   </section>`;
@@ -579,7 +579,7 @@ async function sitePopupsTab(){
  c.innerHTML=`<span class="eyebrow">SITE ANNOUNCEMENTS</span><h2>Popup messages</h2>
  <p class="muted">Create a message for students. Only the newest active message is shown when a student opens the dashboard after signing in.</p>
  <form id="site-popup-form" class="admin-form wide">
-  <label>Popup title<input id="site-popup-title-input" maxlength="100" required placeholder="e.g. Important announcement"></label>
+  <label>Popup title (optional)<input id="site-popup-title-input" maxlength="100" placeholder="e.g. Important announcement"></label>
   <label>Message<textarea id="site-popup-message-input" rows="5" maxlength="3000" required placeholder="Type the message students should see…"></textarea></label>
   <label class="site-popup-active-choice"><input id="site-popup-active-input" type="checkbox" checked> Show this message immediately</label>
   <button class="btn primary" type="submit">Save popup message</button>
@@ -587,7 +587,7 @@ async function sitePopupsTab(){
  <div id="site-popup-admin-feedback" aria-live="polite"></div>
  <h2 class="subheading">Saved messages</h2>
  <div class="manage-list site-popup-admin-list">${(items||[]).map(item=>`<article class="quiz-admin-item site-popup-admin-item">
-  <div class="site-popup-admin-copy"><b>${esc(item.title)}</b><small>${item.is_active?"Active":"Inactive"} · ${new Date(item.created_at).toLocaleString()}</small><p>${esc(item.message).replace(/\r?\n/g," ")}</p></div>
+  <div class="site-popup-admin-copy"><b>${esc(item.title||"Message without a title")}</b><small>${item.is_active?"Active":"Inactive"} · ${new Date(item.created_at).toLocaleString()}</small><p>${esc(item.message).replace(/\r?\n/g," ")}</p></div>
   <button type="button" class="text-btn" data-popup-toggle="${item.id}" data-active="${item.is_active}">${item.is_active?"Deactivate":"Activate"}</button>
   <button type="button" class="text-btn danger" data-popup-delete="${item.id}">Delete</button>
  </article>`).join("")||'<div class="empty">No popup messages have been created yet.</div>'}</div>`;
@@ -597,7 +597,7 @@ async function sitePopupsTab(){
    const title=$("#site-popup-title-input").value.trim(),message=$("#site-popup-message-input").value.trim(),active=$("#site-popup-active-input").checked;
    if(!title||!message)throw Error("Please enter both a title and a message.");
    if(active){const {error:deactivateError}=await supabase.from("site_popups").update({is_active:false}).eq("is_active",true);if(deactivateError)throw deactivateError;}
-   const {error:insertError}=await supabase.from("site_popups").insert({title,message,is_active:active});if(insertError)throw insertError;
+   const {error:insertError}=await supabase.from("site_popups").insert({title:title||null,message,is_active:active});if(insertError)throw insertError;
    await sitePopupsTab();
    toast("Popup message saved.");
   }catch(x){msg($("#site-popup-admin-feedback"),x.message,true);}
