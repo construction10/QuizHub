@@ -115,3 +115,32 @@
   box-sizing:border-box;
  }
 }
+
+/* Post-quiz congratulations popup — responsive on desktop and mobile. */
+.mr-celebration-open{overflow:hidden}
+.mr-celebration-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(8,15,35,.62);backdrop-filter:blur(7px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.mr-celebration-backdrop.is-visible{opacity:1;visibility:visible}
+.mr-celebration-card{--celebration-accent:#4f46e5;--celebration-soft:#eef2ff;position:relative;isolation:isolate;overflow:hidden;width:min(100%,440px);padding:34px 32px 25px;border:1px solid rgba(255,255,255,.55);border-radius:26px;background:var(--surface,#fff);color:var(--text,#172033);text-align:center;box-shadow:0 28px 90px rgba(4,10,30,.3);transform:translateY(18px) scale(.97);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.mr-celebration-backdrop.is-visible .mr-celebration-card{transform:translateY(0) scale(1)}
+.mr-celebration-card:before{content:"";position:absolute;z-index:-1;width:250px;height:250px;top:-155px;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--celebration-soft)}
+.mr-celebration-card.gold{--celebration-accent:#b7791f;--celebration-soft:#fff5d6}
+.mr-celebration-card.green{--celebration-accent:#15803d;--celebration-soft:#dcfce7}
+.mr-celebration-card.blue{--celebration-accent:#2563eb;--celebration-soft:#dbeafe}
+.mr-celebration-card.rose{--celebration-accent:#e11d48;--celebration-soft:#ffe4e6}
+.mr-celebration-close{position:absolute;top:12px;right:13px;width:35px;height:35px;border:0;border-radius:50%;background:var(--celebration-soft);color:var(--text);font-size:23px;line-height:1;cursor:pointer}
+.mr-celebration-kicker{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.7px}
+.mr-celebration-icon{display:grid;place-items:center;width:82px;height:82px;margin:17px auto 12px;border-radius:25px;background:var(--celebration-soft);font-size:47px;animation:mr-celebration-bounce .8s cubic-bezier(.2,.8,.2,1) both}
+.mr-celebration-card h2{margin:0;color:var(--celebration-accent);font-size:clamp(27px,5vw,34px);line-height:1.15}
+.mr-celebration-card h3{margin:7px 0 10px;font-size:17px;color:var(--text)}
+.mr-celebration-card>p{max-width:340px;margin:0 auto 18px;color:var(--muted);font-size:13px;line-height:1.65}
+.mr-celebration-score{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 auto 19px;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--celebration-soft)}
+.mr-celebration-score strong{color:var(--celebration-accent);font-size:34px;line-height:1.1;font-weight:850}
+.mr-celebration-score span{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:1.4px}
+.mr-celebration-continue{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:12px 18px;border:0;border-radius:13px;background:linear-gradient(120deg,#2563eb,#6d28d9);color:#fff;font:inherit;font-size:14px;font-weight:750;cursor:pointer;box-shadow:0 8px 20px rgba(79,70,229,.2)}
+.mr-celebration-continue:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.mr-celebration-progress{position:absolute;bottom:0;left:0;width:100%;height:4px;background:var(--line)}
+.mr-celebration-progress i{display:block;width:100%;height:100%;background:var(--celebration-accent);transform-origin:left;animation:mr-celebration-countdown 5s linear forwards}
+@keyframes mr-celebration-countdown{to{transform:scaleX(0)}}
+@keyframes mr-celebration-bounce{0%{opacity:0;transform:scale(.65) rotate(-12deg)}70%{transform:scale(1.08) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@media(max-width:520px){.mr-celebration-backdrop{padding:14px}.mr-celebration-card{width:100%;max-width:390px;padding:30px 20px 22px;border-radius:22px}.mr-celebration-icon{width:72px;height:72px;font-size:41px;margin:13px auto 11px}.mr-celebration-card>p{font-size:12px;margin-bottom:15px}.mr-celebration-score{padding:11px;margin-bottom:15px}.mr-celebration-score strong{font-size:31px}.mr-celebration-continue{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.mr-celebration-backdrop,.mr-celebration-card{transition:none}.mr-celebration-icon{animation:none}.mr-celebration-progress i{animation:none;transform:scaleX(0)}}
