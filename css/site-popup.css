@@ -92,3 +92,92 @@ body.site-popup-open{overflow:hidden}
  .site-popup-card h2{font-size:20px}
  .site-popup-message{font-size:13px}
 }
+
+
+/* Advertisement popup override.
+   This file loads after style.css, so keep these rules here to override
+   the generic announcement card's overflow:auto and max-height rules. */
+.site-popup-backdrop.quizhub-ad-backdrop{
+ position:fixed!important;
+ inset:0!important;
+ padding:8px!important;
+ overflow:hidden!important;
+ overscroll-behavior:none!important;
+}
+.site-popup-card.quizhub-ad-card{
+ width:min(calc(100vw - 24px),1040px)!important;
+ max-width:1040px!important;
+ max-height:calc(100dvh - 16px)!important;
+ height:auto!important;
+ min-height:0!important;
+ margin:0!important;
+ padding:10px!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:center!important;
+ gap:0!important;
+ overflow:hidden!important;
+ overscroll-behavior:none!important;
+}
+.site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap{
+ flex:0 1 auto!important;
+ width:100%!important;
+ height:auto!important;
+ max-height:calc(100dvh - 112px)!important;
+ min-height:0!important;
+ overflow:hidden!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ background:transparent!important;
+}
+.site-popup-card.quizhub-ad-card .quizhub-ad-image{
+ display:block!important;
+ width:auto!important;
+ height:auto!important;
+ max-width:100%!important;
+ max-height:calc(100dvh - 112px)!important;
+ object-fit:contain!important;
+ object-position:center!important;
+}
+.site-popup-card.quizhub-ad-card .site-popup-kicker,
+.site-popup-card.quizhub-ad-card .quizhub-ad-title,
+.site-popup-card.quizhub-ad-card .quizhub-ad-countdown,
+.site-popup-card.quizhub-ad-card .quizhub-ad-close{
+ flex:0 0 auto!important;
+}
+.site-popup-card.quizhub-ad-card .site-popup-kicker{margin:0 0 7px!important}
+.site-popup-card.quizhub-ad-card .quizhub-ad-title{margin:6px 0 0!important}
+.site-popup-card.quizhub-ad-card .quizhub-ad-countdown{margin:6px 0 0!important}
+.site-popup-card.quizhub-ad-card .quizhub-ad-close{margin:7px auto 0!important}
+html:has(body.site-popup-open){overflow:hidden!important}
+body.site-popup-open{overflow:hidden!important}
+@media(max-width:760px){
+ .site-popup-backdrop.quizhub-ad-backdrop{padding:4px!important}
+ .site-popup-card.quizhub-ad-card{
+  width:calc(100vw - 8px)!important;
+  max-width:none!important;
+  max-height:calc(100dvh - 8px)!important;
+  padding:5px!important;
+  border-radius:13px!important;
+ }
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image{
+  max-height:calc(100dvh - 92px)!important;
+ }
+ .site-popup-card.quizhub-ad-card .quizhub-ad-title{font-size:15px!important;margin-top:4px!important}
+ .site-popup-card.quizhub-ad-card .quizhub-ad-countdown{font-size:10px!important;margin-top:4px!important}
+ .site-popup-card.quizhub-ad-card .quizhub-ad-close{min-height:34px!important;margin-top:4px!important;padding:6px 11px!important}
+}
+@media(max-width:420px){
+ .site-popup-backdrop.quizhub-ad-backdrop{padding:2px!important}
+ .site-popup-card.quizhub-ad-card{
+  width:calc(100vw - 4px)!important;
+  max-height:calc(100dvh - 4px)!important;
+  padding:3px!important;
+  border-radius:10px!important;
+ }
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image-wrap,
+ .site-popup-card.quizhub-ad-card .quizhub-ad-image{max-height:calc(100dvh - 82px)!important}
+}
