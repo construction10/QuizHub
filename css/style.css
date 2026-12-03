@@ -204,6 +204,7 @@ button,.btn,a{-webkit-tap-highlight-color:transparent}
 .student-quiz-info{min-width:0;width:100%}
 .student-quiz-info strong{display:block;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .student-quiz-info span{display:block;margin-top:7px;color:var(--muted);font-size:11px}
+.student-quiz-info .student-quiz-completed{display:inline-flex;width:max-content;align-items:center;gap:5px;margin-top:9px;padding:5px 10px;border:1px solid #b9e8cc;border-radius:20px;background:#e9f9ef;color:#16804f;font-size:11px;font-weight:800;}
 .student-quiz-card .btn{align-self:stretch}
 .no-quiz{font-size:12px;margin:0}
 @media(max-width:760px){.student-quiz-grid{grid-template-columns:minmax(0,1fr)}.student-quiz-card{padding:14px}.student-quiz-card .btn{width:100%;min-height:42px}}
