@@ -525,6 +525,11 @@ async function initQuiz(){
  try{
   const user=await userOrLogin();if(!user)return;
   const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
+  // Reuse this key after a refresh/network retry until the server confirms the save.
+  const pendingAttemptStorageKey="quizhub_pending_attempt_"+user.id+"_"+id;
+  let attemptKey=null;
+  try{attemptKey=sessionStorage.getItem(pendingAttemptStorageKey);}catch(_){}
+  if(!attemptKey){attemptKey=crypto.randomUUID();try{sessionStorage.setItem(pendingAttemptStorageKey,attemptKey);}catch(_){}}
   const {data:q,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name))").eq("id",id).single();if(error)throw error;
   const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("created_at",{ascending:true}).order("sort_order",{ascending:true});if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
   const ids=questions.map(x=>x.id);
@@ -547,7 +552,8 @@ async function initQuiz(){
    if(finished)return;finished=true;clearInterval(timer);
    submit.disabled=true;submit.textContent="Saving your result…";
    try{
-    const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers});if(error)throw error;
+    const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers,p_attempt_key:attemptKey});if(error)throw error;
+    try{sessionStorage.removeItem(pendingAttemptStorageKey);}catch(_){}
     $("#quiz-progress-label").textContent="QUIZ COMPLETED";$("#quiz-progress-percent").textContent="100%";$("#quiz-progress-bar").style.width="100%";
     form.classList.add("hidden");
     $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><a class="btn primary" href="student-dashboard.html">Back to dashboard</a></section>`;
