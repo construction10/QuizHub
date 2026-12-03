@@ -613,3 +613,5 @@ body.profile-modal-open{overflow:hidden}
  .quizhub-ad-image-wrap,.quizhub-ad-image{max-height:48dvh}
  .quizhub-ad-admin-item>img{width:86px;height:64px}
 }
+
+.quizhub-ad-close[hidden]{display:none!important}
