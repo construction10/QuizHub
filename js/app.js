@@ -48,7 +48,8 @@ async function showActiveSitePopup(user){
 }
 
 async function showActiveAdvertisement(user){
- let overlay=null,timer=null,waitTimer=null;
+ let overlay=null,timer=null,waitTimer=null,firstCloseResolve,firstCloseDone=false;
+ const firstClose=new Promise(resolve=>{firstCloseResolve=resolve;});
  try{
   const {data:ad,error}=await supabase.from("site_advertisements").select("id,title,image_url,display_duration_seconds,repeat_interval_seconds,max_displays,updated_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
@@ -101,6 +102,7 @@ async function showActiveAdvertisement(user){
     document.body.classList.remove("site-popup-open");
     overlay.addEventListener("transitionend",()=>overlay?.remove(),{once:true});
     setTimeout(()=>overlay?.remove(),320);
+    if(!firstCloseDone){firstCloseDone=true;firstCloseResolve();}
     const nextCount=readState().count;
     if(nextCount<ad.max_displays){
      saveState({count:nextCount,nextAt:Date.now()+Math.max(1,Number(ad.repeat_interval_seconds)||1)*1000});
@@ -115,6 +117,7 @@ async function showActiveAdvertisement(user){
   };
   const wait=Math.max(0,(initial.nextAt||0)-Date.now());
   if(wait)waitTimer=setTimeout(openAd,Math.min(wait,2147480000));else openAd();
+  await firstClose;
  }catch(error){console.warn("QuizHub advertisement could not be loaded:",error.message);}
 }
 
