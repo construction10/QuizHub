@@ -795,3 +795,24 @@ body.profile-modal-open{overflow:hidden}
 .ad-analytics-chart{display:block;width:100%;height:auto;min-height:170px;color:var(--muted,#68728a)}
 .ad-analytics-note{font-size:12px;margin:10px 2px 0}
 @media(max-width:600px){.ad-analytics-stats{gap:7px}.ad-analytics-stat{padding:11px 9px;border-radius:11px}.ad-analytics-stat span{font-size:10px}.ad-analytics-stat strong{font-size:21px}.ad-analytics-chart-wrap{padding:10px 5px 5px}.ad-analytics-legend{margin-left:8px;gap:12px;font-size:11px}.ad-analytics-chart{min-height:135px}}
+
+
+/* Five-question bulk entry and ChatGPT paste importer */
+.question-import-panel{display:grid;gap:12px;margin:20px 0 24px;padding:18px;border:1px solid var(--border,rgba(120,130,155,.24));border-radius:16px;background:var(--card-bg,rgba(255,255,255,.55))}
+.question-import-panel h3{margin:5px 0}
+.question-import-panel textarea{width:100%;min-height:170px;padding:13px;border:1px solid var(--border,rgba(120,130,155,.3));border-radius:11px;background:var(--input-bg,var(--card-bg,#fff));color:var(--text,#17213b);font:inherit;resize:vertical}
+.question-import-actions{display:flex;flex-wrap:wrap;gap:9px}
+.question-import-hint{font-size:12px;margin:0}
+.question-bulk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.question-bulk-card{display:grid;align-content:start;gap:11px;padding:16px;border:1px solid var(--border,rgba(120,130,155,.24));border-radius:14px;background:var(--card-bg,rgba(255,255,255,.45));min-width:0}
+.question-bulk-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.question-bulk-heading h3{margin:0;font-size:16px}
+.question-bulk-heading span{font-size:11px;color:var(--muted,#68728a);padding:4px 8px;border-radius:20px;background:rgba(120,130,155,.1)}
+.question-bulk-card label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;min-width:0}
+.question-bulk-card input:not([type=checkbox]),.question-bulk-card textarea,.question-bulk-card select{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--border,rgba(120,130,155,.28));border-radius:9px;background:var(--input-bg,var(--card-bg,#fff));color:var(--text,#17213b);font:inherit}
+.question-bulk-card textarea{resize:vertical}
+.question-bulk-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.question-bulk-card .option-toggle{display:flex;flex-direction:row;align-items:center;gap:8px}
+.question-bulk-submit{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}
+.question-bulk-submit .muted{font-size:12px}
+@media(max-width:760px){.question-bulk-grid{grid-template-columns:1fr}.question-import-panel{padding:13px}.question-bulk-card{padding:13px}}
