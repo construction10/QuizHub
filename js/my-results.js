@@ -85,7 +85,7 @@ async function openReview(id,button){
  try{
   const {data,error}=await supabase.rpc("get_quizhub_attempt_review",{p_attempt_id:id});
   if(error)throw error;
-  const attempt=data?.attempt,answers=data?.answers||[];
+  const attempt=data?.attempt||data,answers=data?.answers||[];
   if(!attempt)throw Error("Result details are unavailable.");
   const overlay=document.createElement("div");overlay.className="mr-review-backdrop";
   const rows=answers.map((a,i)=>{
