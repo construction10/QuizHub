@@ -900,3 +900,21 @@ body.profile-modal-open{overflow:hidden}
 .student-drawer-loading{padding:45px 10px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.student-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.student-admin-heading{align-items:flex-start}.student-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.student-overview-card{padding:13px}.student-overview-card>strong{font-size:24px}.student-overview-card>small{font-size:10px}.student-highlights-grid{grid-template-columns:1fr}.student-list-tools{grid-template-columns:1fr}.student-registration-panel,.student-list-panel{padding:13px}.student-profile-drawer{padding:18px}.student-drawer-stats{grid-template-columns:1fr 1fr 1fr}}
+
+
+/* Student profile drawer: viewport-level overlay, independent of admin layout */
+body.student-drawer-lock{overflow:hidden}
+.student-drawer-backdrop{position:fixed!important;z-index:2147483000!important;inset:0!important;width:100vw;height:100dvh;display:flex;justify-content:flex-end;align-items:stretch;background:rgba(10,18,38,.52);backdrop-filter:blur(2px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}
+.student-drawer-backdrop.is-open{opacity:1;visibility:visible;pointer-events:auto}
+.student-profile-drawer{position:relative;width:min(520px,100%);max-width:100%;height:100%;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:0 26px 28px;background:var(--surface,#fff);color:var(--text,#17213b);box-shadow:-18px 0 55px rgba(0,0,0,.24);transform:translate3d(105%,0,0);transition:transform .28s cubic-bezier(.2,.75,.25,1);will-change:transform}
+.student-drawer-backdrop.is-open .student-profile-drawer{transform:translate3d(0,0,0)}
+.student-drawer-topbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0 13px;background:var(--surface,#fff);border-bottom:1px solid var(--line)}
+.student-drawer-topbar>span{font-size:10px;font-weight:850;letter-spacing:1.2px;color:var(--muted)}
+.student-drawer-topbar .student-drawer-close{width:36px;height:36px;margin:0;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--card-bg,rgba(120,130,155,.08));font-size:25px;line-height:1}
+.student-drawer-loading{min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:var(--muted);text-align:center}
+.student-drawer-loading strong{font-size:14px;color:var(--text,#17213b)}
+.student-drawer-loading small{font-size:11px}
+.student-drawer-spinner{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--blue,#526bd5);border-radius:50%;animation:studentDrawerSpin .8s linear infinite}
+@keyframes studentDrawerSpin{to{transform:rotate(360deg)}}
+.student-drawer-profile-head{padding-top:24px}
+@media(max-width:650px){.student-profile-drawer{width:100%;padding:0 18px 24px}.student-drawer-topbar{padding-top:12px}}
