@@ -605,17 +605,21 @@ async function initQuiz(){
    try{
     const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers,p_attempt_key:attemptKey});if(error)throw error;
     try{sessionStorage.removeItem(pendingAttemptStorageKey);}catch(_){}
-    let xpEarned=0;
+    let xpEarned=0,xpRewardChecked=false;
     try{
-     const [{data:xpRow},{data:savedAttempt}]=await Promise.all([
+     const [xpResult,attemptResult]=await Promise.all([
       supabase.from("xp_transactions").select("amount,created_at").eq("user_id",user.id).eq("source_key","quiz:"+id).maybeSingle(),
       supabase.from("quiz_attempts").select("completed_at").eq("id",data.attempt_id).maybeSingle()
      ]);
+     if(xpResult.error)throw xpResult.error;
+     if(attemptResult.error)throw attemptResult.error;
+     xpRewardChecked=true;
+     const xpRow=xpResult.data,savedAttempt=attemptResult.data;
      if(xpRow&&savedAttempt&&new Date(xpRow.created_at).getTime()===new Date(savedAttempt.completed_at).getTime())xpEarned=Number(xpRow.amount)||0;
     }catch(xpError){console.warn("XP reward display could not be loaded:",xpError.message);}
     $("#quiz-progress-label").textContent="QUIZ COMPLETED";$("#quiz-progress-percent").textContent="100%";$("#quiz-progress-bar").style.width="100%";
     form.classList.add("hidden");
-     $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><p class="quiz-xp-earned">${xpEarned>0?"⭐ You earned +"+xpEarned+" XP!":"ℹ️ No new quiz XP: XP is awarded once per different quiz."}</p><p class="quiz-final-summary">Opening your results dashboard…</p><a class="btn primary" href="my-results.html?completed=1">View My Results Now →</a></section>`;
+     $("#quiz-result").innerHTML=`<section class="glass result-card quiz-final-result"><div class="result-icon">🏆</div><span class="eyebrow">QUIZ COMPLETED</span><h2>${data.score} / ${data.total_marks}</h2><p class="result-percent">${data.percentage}%</p><p class="quiz-final-summary">You answered ${Object.keys(answers).length} of ${questions.length} questions.</p><p class="quiz-xp-earned">${xpEarned>0?"⭐ You earned +"+xpEarned+" XP!":xpRewardChecked?"ℹ️ No new quiz XP: XP is awarded once per different quiz.":"XP rewards setup is not enabled yet. Please ask the site administrator to finish the setup."}</p><p class="quiz-final-summary">Opening your results dashboard…</p><a class="btn primary" href="my-results.html?completed=1">View My Results Now →</a></section>`;
      setTimeout(()=>{location.href="my-results.html?completed=1";},2500);
    }catch(err){finished=false;submit.disabled=false;submit.textContent="Try saving again";msg($("#quiz-result"),err.message,true);}
   }
