@@ -5,20 +5,29 @@
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="theme-color" content="#10172e">
  <title>QuizHub | My Results</title>
- <link rel="stylesheet" href="css/style.css?v=20261203-results3">
- <link rel="stylesheet" href="css/dark-mode.css?v=20261203-results3">
- <link rel="stylesheet" href="css/my-results.css?v=20261203-results3">
- <script src="js/theme.js?v=20261203-results3" defer></script>
+ <link rel="stylesheet" href="css/style.css?v=20261203-resultsnav1">
+ <link rel="stylesheet" href="css/dark-mode.css?v=20261203-resultsnav1">
+ <link rel="stylesheet" href="css/my-results.css?v=20261203-resultsnav1">
+ <script src="js/theme.js?v=20261203-resultsnav1" defer></script>
 </head>
 <body class="results-page">
  <header class="topbar results-topbar">
   <a class="brand" href="student-dashboard.html">Quiz<span>Hub</span></a>
-  <nav><a href="student-dashboard.html#learning">My learning</a><a href="student-dashboard.html#analytics">Analytics</a><a class="active" href="my-results.html">My results</a></nav>
-  <div class="top-actions"><a class="btn ghost small" href="student-dashboard.html">← Dashboard</a></div>
+  <nav aria-label="Student navigation">
+   <a href="student-dashboard.html#learning">My learning</a>
+   <a href="student-dashboard.html#analytics">Analytics</a>
+   <a href="student-dashboard.html#education">Education</a>
+   <a class="active" href="my-results.html" aria-current="page">My results</a>
+  </nav>
+  <div class="top-actions">
+   <div class="account-actions">
+    <a class="profile-avatar-trigger" id="profile-avatar-trigger" href="student-dashboard.html" aria-label="Go to your profile on the dashboard" title="Profile"><span>?</span></a>
+   </div>
+  </div>
  </header>
  <main class="results-wrap" id="my-results-app">
   <div class="results-loading glass"><span class="results-spinner"></span><strong>Preparing your results…</strong></div>
  </main>
- <script type="module" src="js/my-results.js?v=20261203-results3"></script>
+ <script type="module" src="js/my-results.js?v=20261203-resultsnav1"></script>
 </body>
 </html>
