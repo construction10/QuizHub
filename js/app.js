@@ -54,9 +54,9 @@ async function showActiveAdvertisement(user){
   const {data:ad,error}=await supabase.from("site_advertisements").select("id,title,image_url,display_duration_seconds,repeat_interval_seconds,max_displays,updated_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
   if(!ad)return;
-  const key="quizhub_ad_state_"+user.id+"_"+ad.id+"_"+(ad.updated_at||"");
-  const readState=()=>{try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?{count:Math.max(0,Number(value.count)||0),nextAt:Math.max(0,Number(value.nextAt)||0),disabled:value.disabled===true}:{count:0,nextAt:0,disabled:false};}catch{return {count:0,nextAt:0,disabled:false};}};
-  const saveState=value=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
+  const key="quizhub_ad_session_state_"+user.id+"_"+ad.id+"_"+(ad.updated_at||"");
+  const readState=()=>{try{const value=JSON.parse(sessionStorage.getItem(key)||"null");return value&&typeof value==="object"?{count:Math.max(0,Number(value.count)||0),nextAt:Math.max(0,Number(value.nextAt)||0),disabled:value.disabled===true}:{count:0,nextAt:0,disabled:false};}catch{return {count:0,nextAt:0,disabled:false};}};
+  const saveState=value=>{try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}};
   const repeatSeconds=ad.repeat_interval_seconds==null?null:Math.max(10,Number(ad.repeat_interval_seconds)||10);
   const initial=readState();
   const reachedDisplayLimit=state=>ad.max_displays!==null&&ad.max_displays!==undefined&&state.count>=Number(ad.max_displays);
