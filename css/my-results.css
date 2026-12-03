@@ -163,3 +163,15 @@ body.results-page .results-topbar nav a.active:focus{
   text-shadow:0 1px 1px rgba(20,30,70,.12);
  }
 }
+
+/* Mobile light-theme global heading rules must not darken the My Results hero title. */
+@media screen and (max-width:1024px){
+  body.results-page .mr-hero h1{
+    color:#ffffff!important;
+    -webkit-text-fill-color:#ffffff!important;
+  }
+  body.results-page .mr-hero h1 span{
+    color:#fbbf24!important;
+    -webkit-text-fill-color:#fbbf24!important;
+  }
+}
