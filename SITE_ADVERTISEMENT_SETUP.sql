@@ -8,8 +8,8 @@ create table if not exists public.site_advertisements (
  image_url text not null,
  image_path text not null,
  display_duration_seconds integer not null default 8 check(display_duration_seconds between 1 and 300),
- repeat_interval_seconds integer not null default 60 check(repeat_interval_seconds between 10 and 86400),
- max_displays integer not null default 3 check(max_displays between 1 and 10),
+ repeat_interval_seconds integer default null check(repeat_interval_seconds is null or repeat_interval_seconds between 10 and 86400),
+ max_displays integer default null check(max_displays is null or max_displays between 1 and 10),
  is_active boolean not null default false,
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
