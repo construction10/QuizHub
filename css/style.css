@@ -566,3 +566,30 @@ body.profile-modal-open{overflow:hidden}
  .profile-feedback-actions{align-items:stretch;flex-direction:column;gap:6px}
  .profile-feedback-actions .btn{width:100%}
 }
+
+
+/* Admin feedback management: isolated styles for the Feedback tab. */
+.feedback-admin-toolbar{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.4fr) auto;align-items:end;gap:12px;margin:18px 0 14px}
+.feedback-admin-toolbar label{margin:0;min-width:0}
+.feedback-admin-toolbar input,.feedback-admin-toolbar select{min-width:0}
+.feedback-admin-toolbar .btn{min-height:44px;white-space:nowrap}
+.feedback-admin-summary{display:flex;justify-content:space-between;gap:12px;margin:12px 2px;color:var(--muted);font-size:12px}
+.feedback-admin-summary strong{color:#344b9a;font-size:17px}
+.feedback-admin-table-wrap{background:#fff}
+.feedback-admin-table{min-width:760px}
+.feedback-admin-table td{vertical-align:top}
+.feedback-admin-table td strong{display:block;color:#34415f}
+.feedback-admin-table .feedback-student-id{display:block;max-width:175px;margin-top:4px;color:#8994aa;font-size:9px;overflow-wrap:anywhere}
+.feedback-message-cell{min-width:240px;max-width:440px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:#43516e}
+.feedback-date-cell{min-width:135px;color:#71809b;font-size:11px}
+.feedback-category-badge{display:inline-flex;padding:5px 9px;border-radius:20px;background:#f0f2f8;color:#66738d;font-size:10px;font-weight:800;white-space:nowrap}
+.feedback-category-badge.is-suggestion{background:#edf0ff;color:#5266cf}
+.feedback-category-badge.is-problem{background:#fff0f1;color:#b54755}
+.feedback-category-badge.is-other{background:#f1f2f6;color:#68758b}
+.feedback-admin-table .text-btn.danger{color:#c04452}
+@media(max-width:760px){
+ .feedback-admin-toolbar{grid-template-columns:1fr;gap:8px}
+ .feedback-admin-toolbar .btn{width:100%}
+ .feedback-admin-summary{font-size:11px}
+ .feedback-admin-table{min-width:720px}
+}
