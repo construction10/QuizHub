@@ -9,6 +9,43 @@ function uiDialog({title,message,value="",confirmLabel="Save",cancelLabel="Cance
 const uiPrompt=(label,value="")=>uiDialog({title:label,value});
 const uiConfirm=(message,{danger=false}={})=>uiDialog({title:danger?"Delete permanently?":"Are you sure?",message,input:false,confirmLabel:danger?"Delete":"Continue",danger});
 async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
+
+async function showActiveSitePopup(user){
+ try{
+  const {data:popup,error}=await supabase.from("site_popups").select("id,title,message,updated_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(error)throw error;
+  if(!popup)return;
+  const {data:{session}}=await supabase.auth.getSession();
+  const sessionId=session?.access_token?.slice(-20)||"active-session";
+  const seenKey="quizhub_popup_seen_"+user.id+"_"+popup.id+"_"+sessionId+"_"+(popup.updated_at||"");
+  if(sessionStorage.getItem(seenKey))return;
+  sessionStorage.setItem(seenKey,"1");
+  const overlay=document.createElement("div");
+  overlay.className="site-popup-backdrop";
+  overlay.setAttribute("aria-hidden","false");
+  overlay.innerHTML=`<section class="site-popup-card" role="dialog" aria-modal="true" aria-labelledby="site-popup-title">
+   <button class="site-popup-close" type="button" aria-label="Close message">×</button>
+   <span class="site-popup-kicker">QUIZHUB ANNOUNCEMENT</span>
+   <h2 id="site-popup-title">${esc(popup.title||"Announcement")}</h2>
+   <div class="site-popup-message">${esc(popup.message||"").replace(/\r?\n/g,"<br>")}</div>
+   <button class="btn primary site-popup-dismiss" type="button">Got it</button>
+  </section>`;
+  document.body.appendChild(overlay);
+  document.body.classList.add("site-popup-open");
+  const close=()=>{
+   overlay.classList.add("is-closing");
+   document.body.classList.remove("site-popup-open");
+   overlay.addEventListener("transitionend",()=>overlay.remove(),{once:true});
+   setTimeout(()=>overlay.remove(),320);
+   document.removeEventListener("keydown",onKey);
+  };
+  const onKey=e=>{if(e.key==="Escape")close();};
+  overlay.querySelectorAll(".site-popup-close,.site-popup-dismiss").forEach(button=>button.addEventListener("click",close));
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+  document.addEventListener("keydown",onKey);
+  requestAnimationFrame(()=>overlay.classList.add("is-visible"));
+ }catch(error){console.warn("QuizHub popup could not be loaded:",error.message);}
+}
 async function logout(){await supabase.auth.signOut();location.href="index.html";}
 $$("[data-logout]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();logout()}));
 
@@ -167,6 +204,7 @@ async function initStudent(){
  const modal=$("#profile-modal"),avatarButton=$("#profile-avatar-trigger");
  // Keep the dialog outside the dashboard layout so parent overflow/stacking styles cannot clip it.
  document.body.appendChild(modal);
+ showActiveSitePopup(user);
  const avatarMarkup=()=>p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="Profile avatar">':'<span aria-hidden="true">'+esc((p.full_name||user.email||"S").trim().charAt(0).toUpperCase())+'</span>';
  const paintAvatar=()=>{const mark=avatarMarkup();$("#profile-avatar-preview").innerHTML=mark;avatarButton.innerHTML=mark;};
  paintAvatar();
@@ -422,9 +460,9 @@ async function initQuiz(){
 async function initAdmin(){
  const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re)throw re;if(role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
  root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
- <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button></aside>
+ <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="popups">Popup messages</button></aside>
  <section class="glass admin-content" id="admin-content"></section></div>`;
- $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();});
+ $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="popups")sitePopupsTab();});
  await structureTab();
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
@@ -532,6 +570,55 @@ async function questionEditor(id){
  $$("[data-edit-question]").forEach(b=>b.onclick=async()=>{const qid=b.dataset.editQuestion;const {data:qrow,error}=await supabase.from("questions").select("*").eq("id",qid).single();if(error)return toast(error.message,"error");const {data:opts,error:oe}=await supabase.from("options").select("*").eq("question_id",qid).order("sort_order");if(oe)return toast(oe.message,"error");const text=await uiPrompt("Edit question",qrow.question_text);if(text===null)return;const updated=[];for(let i=0;i<4;i++){const v=await uiPrompt("Option "+String.fromCharCode(65+i),opts?.[i]?.option_text||"");if(v===null)return;updated.push(v.trim());}const includeFifth=await uiConfirm("Include an optional fifth answer (E)?");if(includeFifth){const v=await uiPrompt("Option E",opts?.[4]?.option_text||"");if(v===null)return;updated.push(v.trim());}const currentCorrect=(opts||[]).findIndex(o=>o.is_correct),defaultCorrect=Math.min(updated.length,Math.max(1,currentCorrect+1));const correct=await uiPrompt("Correct option number (1–"+updated.length+")",String(defaultCorrect));if(correct===null)return;const ci=Number(correct)-1;if(!text.trim()||updated.some(v=>!v)||!Number.isInteger(ci)||ci<0||ci>=updated.length)return toast("Please complete the question, all options and choose the correct answer.","error");const {error:ue}=await supabase.from("questions").update({question_text:text.trim()}).eq("id",qid);if(ue)return toast(ue.message,"error");for(let i=0;i<updated.length;i++){const row=opts?.[i];const payload={question_id:qid,option_text:updated[i],is_correct:i===ci,sort_order:i+1};const result=row?await supabase.from("options").update(payload).eq("id",row.id):await supabase.from("options").insert(payload);if(result.error)return toast(result.error.message,"error");}const removed=(opts||[]).slice(updated.length);if(removed.length){const {error:de}=await supabase.from("options").delete().in("id",removed.map(o=>o.id));if(de)return toast(de.message,"error");}await questionEditor(id);});
  $$("[data-delete-question]").forEach(b=>b.onclick=async()=>{if(!(await uiConfirm("This question will be permanently deleted.",{danger:true})))return;const {error}=await supabase.from("questions").delete().eq("id",b.dataset.deleteQuestion);if(error)toast(error.message,"error");else questionEditor(id);});
  const fifthToggle=$("#enable-option-e"),fifthWrap=$("#option-e-wrap"),correctSelect=$("#correct-opt");fifthToggle.onchange=()=>{fifthWrap.classList.toggle("hidden",!fifthToggle.checked);const existing=correctSelect.querySelector('option[value="4"]');if(fifthToggle.checked&&!existing)correctSelect.insertAdjacentHTML("beforeend",'<option value="4">E</option>');if(!fifthToggle.checked){existing?.remove();if(correctSelect.value==="4")correctSelect.value="3";}};$("#question-create").onsubmit=async e=>{e.preventDefault();try{const fifthInput=fifthWrap.querySelector("input"),texts=$$(".opt-text").filter(x=>x!==fifthInput||fifthToggle.checked).map(x=>x.value.trim()),correct=Number($("#correct-opt").value),questionText=$("#question-text").value.trim();if(!questionText)throw Error("Please enter the question.");if(texts.some(x=>!x))throw Error("Please fill in every enabled answer option.");if(!Number.isInteger(correct)||correct<0||correct>=texts.length)throw Error("Please choose a valid correct answer.");const {data:question,error}=await supabase.from("questions").insert({quiz_id:id,question_text:questionText,sort_order:(questions?.length||0)+1}).select().single();if(error)throw error;const {error:oe}=await supabase.from("options").insert(texts.map((t,i)=>({question_id:question.id,option_text:t,is_correct:i===correct,sort_order:i+1})));if(oe){await supabase.from("questions").delete().eq("id",question.id);throw oe;}await questionEditor(id);msg($("#question-msg"),"Question saved. Add the next question to this same quiz.");}catch(x){msg($("#question-msg"),x.message||"Could not save the question.",true)}};
+}
+
+async function sitePopupsTab(){
+ const c=$("#admin-content");if(!c)return;
+ const {data:items,error}=await supabase.from("site_popups").select("id,title,message,is_active,created_at,updated_at").order("created_at",{ascending:false});
+ if(error)return msg(c,error.message,true);
+ c.innerHTML=`<span class="eyebrow">SITE ANNOUNCEMENTS</span><h2>Popup messages</h2>
+ <p class="muted">Create a message for students. Only the newest active message is shown when a student opens the dashboard after signing in.</p>
+ <form id="site-popup-form" class="admin-form wide">
+  <label>Popup title<input id="site-popup-title-input" maxlength="100" required placeholder="e.g. Important announcement"></label>
+  <label>Message<textarea id="site-popup-message-input" rows="5" maxlength="3000" required placeholder="Type the message students should see…"></textarea></label>
+  <label class="site-popup-active-choice"><input id="site-popup-active-input" type="checkbox" checked> Show this message immediately</label>
+  <button class="btn primary" type="submit">Save popup message</button>
+ </form>
+ <div id="site-popup-admin-feedback" aria-live="polite"></div>
+ <h2 class="subheading">Saved messages</h2>
+ <div class="manage-list site-popup-admin-list">${(items||[]).map(item=>`<article class="quiz-admin-item site-popup-admin-item">
+  <div class="site-popup-admin-copy"><b>${esc(item.title)}</b><small>${item.is_active?"Active":"Inactive"} · ${new Date(item.created_at).toLocaleString()}</small><p>${esc(item.message).replace(/\r?\n/g," ")}</p></div>
+  <button type="button" class="text-btn" data-popup-toggle="${item.id}" data-active="${item.is_active}">${item.is_active?"Deactivate":"Activate"}</button>
+  <button type="button" class="text-btn danger" data-popup-delete="${item.id}">Delete</button>
+ </article>`).join("")||'<div class="empty">No popup messages have been created yet.</div>'}</div>`;
+ $("#site-popup-form").onsubmit=async e=>{
+  e.preventDefault();const button=$('button[type="submit"]',e.currentTarget);button.disabled=true;
+  try{
+   const title=$("#site-popup-title-input").value.trim(),message=$("#site-popup-message-input").value.trim(),active=$("#site-popup-active-input").checked;
+   if(!title||!message)throw Error("Please enter both a title and a message.");
+   if(active){const {error:deactivateError}=await supabase.from("site_popups").update({is_active:false}).eq("is_active",true);if(deactivateError)throw deactivateError;}
+   const {error:insertError}=await supabase.from("site_popups").insert({title,message,is_active:active});if(insertError)throw insertError;
+   await sitePopupsTab();
+   toast("Popup message saved.");
+  }catch(x){msg($("#site-popup-admin-feedback"),x.message,true);}
+  finally{if(button.isConnected)button.disabled=false;}
+ };
+ $("[data-popup-toggle]").forEach(button=>button.onclick=async()=>{
+  button.disabled=true;
+  try{
+   const activate=button.dataset.active!=="true";
+   if(activate){const {error:deactivateError}=await supabase.from("site_popups").update({is_active:false}).eq("is_active",true);if(deactivateError)throw deactivateError;}
+   const {error:updateError}=await supabase.from("site_popups").update({is_active:activate}).eq("id",button.dataset.popupToggle);if(updateError)throw updateError;
+   await sitePopupsTab();
+   toast(activate?"Popup message activated.":"Popup message deactivated.");
+  }catch(x){toast(x.message||"Could not update popup message.","error");button.disabled=false;}
+ });
+ $("[data-popup-delete]").forEach(button=>button.onclick=async()=>{
+  if(!confirm("Delete this popup message permanently?"))return;
+  button.disabled=true;
+  try{const {error:deleteError}=await supabase.from("site_popups").delete().eq("id",button.dataset.popupDelete);if(deleteError)throw deleteError;await sitePopupsTab();toast("Popup message deleted.");}
+  catch(x){toast(x.message||"Could not delete popup message.","error");button.disabled=false;}
+ });
 }
 async function studentTab(){const c=$("#admin-content");const {data,error}=await supabase.from("profiles").select("id,full_name,education_level,grade,created_at").order("created_at",{ascending:false}).limit(100);if(error)return msg(c,error.message,true);c.innerHTML=`<span class="eyebrow">USER MANAGEMENT</span><h2>Student accounts</h2><p class="muted">Showing up to 100 registered profiles.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Education</th><th>Grade</th><th>Joined</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.full_name||"—")}</td><td>${esc(p.education_level||"—")}</td><td>${esc(p.grade||"—")}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join("")}</tbody></table></div>`;}
 initAuth();initStudent();initQuiz();initAdmin();
