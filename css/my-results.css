@@ -196,3 +196,66 @@ body.results-page .results-topbar nav a.active:focus{
 .mr-share-button:hover,.mr-share-image-button:hover{filter:brightness(1.06);transform:translateY(-1px)}
 @media(max-width:850px){.mr-insight-columns{grid-template-columns:1fr}}
 @media(max-width:560px){.mr-hero-actions{align-items:stretch}.mr-hero-actions .mr-back-link{justify-content:center}.mr-share-button,.mr-share-image-button{min-height:40px;padding:0 11px;font-size:11px}}
+
+/* Refined, consistent action layout in the My Results hero */
+body.results-page .mr-hero-actions{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ align-items:stretch;
+ gap:11px;
+ width:100%;
+ max-width:760px;
+ margin-top:24px;
+}
+body.results-page .mr-hero-actions .mr-back-link{
+ grid-column:1/-1;
+ justify-self:start;
+ min-height:28px;
+ padding:0;
+ font-size:12px;
+ font-weight:650;
+ opacity:.9;
+}
+body.results-page .mr-hero-actions .mr-pdf-button,
+body.results-page .mr-hero-actions .mr-share-button,
+body.results-page .mr-hero-actions .mr-share-image-button{
+ display:inline-flex;
+ width:100%;
+ min-width:0;
+ min-height:48px;
+ gap:9px;
+ padding:0 13px;
+ border:1px solid rgba(255,255,255,.72);
+ border-radius:13px;
+ justify-content:center;
+ align-items:center;
+ white-space:nowrap;
+ font-family:inherit;
+ font-size:12px;
+ font-weight:750;
+ line-height:1.2;
+ box-shadow:0 7px 18px rgba(10,15,50,.16);
+ transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+body.results-page .mr-hero-actions .mr-pdf-button{background:#fff;color:#3730a3}
+body.results-page .mr-hero-actions .mr-share-button{background:#16a34a;color:#fff;border-color:#4ade80}
+body.results-page .mr-hero-actions .mr-share-image-button{background:#eef2ff;color:#3730a3;border-color:#fff}
+body.results-page .mr-hero-actions .mr-pdf-button span,
+body.results-page .mr-hero-actions .mr-share-button span,
+body.results-page .mr-hero-actions .mr-share-image-button span{font-size:17px;line-height:1}
+body.results-page .mr-hero-actions .mr-pdf-button:hover,
+body.results-page .mr-hero-actions .mr-share-button:hover,
+body.results-page .mr-hero-actions .mr-share-image-button:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(10,15,50,.23);filter:brightness(1.03)}
+body.results-page .mr-hero-actions button:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+@media(max-width:650px){
+ body.results-page .mr-hero-actions{grid-template-columns:1fr 1fr;gap:9px;margin-top:18px;max-width:100%}
+ body.results-page .mr-hero-actions .mr-back-link{grid-column:1/-1}
+ body.results-page .mr-hero-actions .mr-share-image-button{grid-column:1/-1}
+ body.results-page .mr-hero-actions .mr-pdf-button,
+ body.results-page .mr-hero-actions .mr-share-button,
+ body.results-page .mr-hero-actions .mr-share-image-button{min-height:44px;padding:0 9px;font-size:11px}
+}
+@media(max-width:370px){
+ body.results-page .mr-hero-actions{grid-template-columns:1fr}
+ body.results-page .mr-hero-actions .mr-share-image-button{grid-column:auto}
+}
