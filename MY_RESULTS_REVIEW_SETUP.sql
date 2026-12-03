@@ -26,7 +26,6 @@ begin
      select jsonb_agg(jsonb_build_object(
        'question_id',aa.question_id,
        'question_text',qu.question_text,
-       'question_type',qu.question_type,
        'marks',qu.marks,
        'marks_awarded',aa.marks_awarded,
        'is_correct',aa.is_correct,
