@@ -58,15 +58,19 @@ async function showActiveAdvertisement(user){
   const readState=()=>{try{return JSON.parse(localStorage.getItem(key)||'{"count":0,"nextAt":0}')}catch{return {count:0,nextAt:0}}};
   const saveState=value=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
   const initial=readState();
-  if(initial.count>=ad.max_displays)return;
+  const reachedDisplayLimit=state=>ad.max_displays!==null&&ad.max_displays!==undefined&&state.count>=Number(ad.max_displays);
+  if(reachedDisplayLimit(initial))return;
   const openAd=()=>{
    const state=readState();
-   if(state.count>=ad.max_displays)return;
+   if(reachedDisplayLimit(state))return;
    const delay=Math.max(0,(state.nextAt||0)-Date.now());
    if(delay>0){waitTimer=setTimeout(openAd,Math.min(delay,2147480000));return;}
    if(document.body.classList.contains("site-popup-open")){waitTimer=setTimeout(openAd,1200);return;}
    const count=state.count+1;
    saveState({count,nextAt:0});
+   supabase.from("site_advertisement_views").insert({advertisement_id:ad.id,user_id:user.id}).then(({error:viewError})=>{
+    if(viewError)console.warn("Advertisement view could not be recorded:",viewError.message);
+   });
    overlay=document.createElement("div");
    overlay.className="site-popup-backdrop quizhub-ad-backdrop";
    overlay.setAttribute("aria-hidden","false");
@@ -105,9 +109,12 @@ async function showActiveAdvertisement(user){
     setTimeout(()=>overlay?.remove(),320);
     if(!firstCloseDone){firstCloseDone=true;firstCloseResolve();}
     const nextCount=readState().count;
-    if(nextCount<ad.max_displays){
-     saveState({count:nextCount,nextAt:Date.now()+Math.max(1,Number(ad.repeat_interval_seconds)||1)*1000});
-     waitTimer=setTimeout(openAd,Math.max(1,Number(ad.repeat_interval_seconds)||1)*1000);
+    if(!reachedDisplayLimit({count:nextCount})&&ad.repeat_interval_seconds!==null&&ad.repeat_interval_seconds!==undefined){
+     const repeatDelay=Math.max(10,Number(ad.repeat_interval_seconds)||10)*1000;
+     saveState({count:nextCount,nextAt:Date.now()+repeatDelay});
+     waitTimer=setTimeout(openAd,repeatDelay);
+    }else{
+     saveState({count:nextCount,nextAt:0});
     }
    };
    closeButton.addEventListener("click",close);
@@ -749,19 +756,58 @@ async function advertisementsTab(){
   <label>Advertisement title (optional)<input id="quizhub-ad-title" maxlength="100" placeholder="Short title"></label>
   <label>Advertisement image (JPG, PNG or WebP)<input id="quizhub-ad-image" type="file" accept="image/png,image/jpeg,image/webp" required></label>
   <label>Minimum display time (seconds)<input id="quizhub-ad-duration" type="number" min="1" max="300" value="8" required></label>
-  <label>Wait after closing before showing again (seconds)<input id="quizhub-ad-interval" type="number" min="10" max="86400" value="60" required></label>
-  <label>Maximum total displays per user<input id="quizhub-ad-count" type="number" min="1" max="10" value="3" required></label>
+  <label>Wait after closing before showing again (seconds) <span class="muted">(optional)</span><input id="quizhub-ad-interval" type="number" min="10" max="86400" placeholder="Leave blank to disable automatic repeat"></label>
+  <label>Maximum total displays per user <span class="muted">(optional)</span><input id="quizhub-ad-count" type="number" min="1" max="10" placeholder="Leave blank for no limit"></label>
   <label class="site-popup-active-choice"><input id="quizhub-ad-active" type="checkbox" checked> Activate this advertisement after saving</label>
   <button class="btn primary" type="submit">Upload advertisement</button>
  </form>
  <div id="quizhub-ad-feedback" aria-live="polite"></div>
+ <h2 class="subheading">Advertisement analytics</h2>
+ <p class="muted">Views are recorded whenever an advertisement is opened by a signed-in student. Unique viewers count each student once in the selected period.</p>
+ <div class="ad-analytics-toolbar">
+  <label>Advertisement<select id="ad-analytics-ad"><option value="">All advertisements</option>${(items||[]).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.title||"QuizHub advertisement")+'</option>').join("")}</select></label>
+  <label>From<input id="ad-analytics-from" type="date"></label>
+  <label>To<input id="ad-analytics-to" type="date"></label>
+  <button type="button" class="btn ghost small" id="ad-analytics-refresh">↻ Refresh</button>
+ </div>
+ <div id="ad-analytics-content"><div class="empty">Loading advertisement analytics…</div></div>
  <h2 class="subheading">Saved advertisements</h2>
  <div class="manage-list quizhub-ad-admin-list">${(items||[]).map(item=>`<article class="quiz-admin-item quizhub-ad-admin-item">
   <img src="${esc(item.image_url)}" alt="" loading="lazy">
-  <div class="quizhub-ad-admin-copy"><b>${esc(item.title||"QuizHub advertisement")}</b><small>${item.is_active?"Active":"Inactive"} · ${item.display_duration_seconds}s display · ${item.repeat_interval_seconds}s interval · ${item.max_displays} total displays</small><small>${new Date(item.created_at).toLocaleString()}</small></div>
+  <div class="quizhub-ad-admin-copy"><b>${esc(item.title||"QuizHub advertisement")}</b><small>${item.is_active?"Active":"Inactive"} · ${item.display_duration_seconds}s display · ${item.repeat_interval_seconds==null?"No automatic repeat":item.repeat_interval_seconds+"s repeat interval"} · ${item.max_displays==null?"Unlimited displays":item.max_displays+" total displays"}</small><small>${new Date(item.created_at).toLocaleString()}</small></div>
   <button type="button" class="text-btn" data-ad-toggle="${item.id}" data-active="${item.is_active}">${item.is_active?"Deactivate":"Activate"}</button>
   <button type="button" class="text-btn danger" data-ad-delete="${item.id}" data-path="${esc(item.image_path)}">Delete</button>
  </article>`).join("")||'<div class="empty">No advertisements have been uploaded yet.</div>'}</div>`;
+ const fromInput=$("#ad-analytics-from"),toInput=$("#ad-analytics-to"),adFilter=$("#ad-analytics-ad"),analyticsHost=$("#ad-analytics-content");
+ const today=new Date(),startDate=new Date(today);startDate.setDate(today.getDate()-29);
+ const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ fromInput.value=dateKey(startDate);toInput.value=dateKey(today);
+ function renderAdAnalytics(rows,from,to){
+  const days=new Map(),users=new Set(),cur=new Date(from+"T00:00:00"),last=new Date(to+"T00:00:00");
+  while(cur<=last){days.set(dateKey(cur),{views:0,users:new Set()});cur.setDate(cur.getDate()+1);}
+  rows.forEach(row=>{const d=days.get(dateKey(new Date(row.viewed_at)));if(d){d.views++;if(row.user_id){d.users.add(row.user_id);users.add(row.user_id);}}});
+  const values=Array.from(days.entries()).map(([date,v])=>({date:date.slice(5),views:v.views,unique:v.users.size}));
+  const max=Math.max(1,...values.map(v=>Math.max(v.views,v.unique))),W=760,H=260,L=45,R=15,T=18,B=42,PW=W-L-R,PH=H-T-B;
+  const xx=i=>L+(values.length<2?PW/2:i*PW/(values.length-1)),yy=v=>T+PH-v/max*PH,bw=Math.max(3,Math.min(14,PW/Math.max(1,values.length)*.55));
+  let bars="";
+  values.forEach((v,i)=>{const x=xx(i)-bw/2,y1=yy(v.views),y2=yy(v.unique);bars+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+bw+'" height="'+(T+PH-y1).toFixed(1)+'" rx="3" fill="#6177e8"><title>'+v.date+': '+v.views+' views</title></rect><rect x="'+(x+bw*.25).toFixed(1)+'" y="'+y2.toFixed(1)+'" width="'+(bw*.5).toFixed(1)+'" height="'+(T+PH-y2).toFixed(1)+'" rx="2" fill="#20a889"><title>'+v.date+': '+v.unique+' unique viewers</title></rect>';});
+  let grid="";[0,.25,.5,.75,1].forEach(r=>{const y=T+PH-r*PH;grid+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="currentColor" opacity=".13"/><text x="'+(L-9)+'" y="'+(y+4)+'" text-anchor="end" fill="currentColor" font-size="10">'+Math.round(max*r)+'</text>';});
+  const step=Math.max(1,Math.ceil(values.length/7));let labels="";
+  values.forEach((v,i)=>{if(i%step===0||i===values.length-1)labels+='<text x="'+xx(i)+'" y="'+(H-18)+'" text-anchor="middle" fill="currentColor" font-size="10">'+esc(v.date)+'</text>';});
+  analyticsHost.innerHTML='<div class="ad-analytics-stats"><div class="ad-analytics-stat"><span>Total views</span><strong>'+rows.length.toLocaleString()+'</strong></div><div class="ad-analytics-stat"><span>Unique viewers</span><strong>'+users.size.toLocaleString()+'</strong></div><div class="ad-analytics-stat"><span>Days analysed</span><strong>'+values.length.toLocaleString()+'</strong></div></div><div class="ad-analytics-chart-wrap"><div class="ad-analytics-legend"><span><i class="ad-legend-views"></i>Total views</span><span><i class="ad-legend-unique"></i>Unique viewers</span></div><svg class="ad-analytics-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Daily advertisement views and unique viewers graph">'+grid+bars+labels+'</svg></div><p class="muted ad-analytics-note">Daily unique viewers count a student once per day. The summary counts each student once across the selected date range.</p>';
+ }
+ async function loadAdAnalytics(){
+  analyticsHost.innerHTML='<div class="empty">Loading advertisement analytics…</div>';
+  try{
+   const from=fromInput.value,to=toInput.value;if(!from||!to||from>to)throw Error("Please choose a valid date range.");
+   const start=new Date(from+"T00:00:00").toISOString(),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
+   let q=supabase.from("site_advertisement_views").select("advertisement_id,user_id,viewed_at").gte("viewed_at",start).lt("viewed_at",end.toISOString()).order("viewed_at",{ascending:true}).limit(20000);
+   if(adFilter.value)q=q.eq("advertisement_id",adFilter.value);
+   const {data,error}=await q;if(error)throw error;renderAdAnalytics(data||[],from,to);
+  }catch(error){analyticsHost.innerHTML='<div class="notice error">Analytics could not be loaded. Run SITE_ADVERTISEMENT_ANALYTICS_SETUP.sql in Supabase SQL Editor. '+esc(error.message)+'</div>';}
+ }
+ $("#ad-analytics-refresh").onclick=loadAdAnalytics;adFilter.onchange=loadAdAnalytics;fromInput.onchange=loadAdAnalytics;toInput.onchange=loadAdAnalytics;
+ await loadAdAnalytics();
  $("#quizhub-ad-form").onsubmit=async e=>{
   e.preventDefault();const form=e.currentTarget,button=$('button[type="submit"]',form);button.disabled=true;
   let uploadedPath="";
@@ -770,10 +816,11 @@ async function advertisementsTab(){
    if(!file)throw Error("Please choose an advertisement image.");
    if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Please upload a JPG, PNG or WebP image.");
    if(file.size>5*1024*1024)throw Error("The image must be 5 MB or smaller.");
-   const duration=Number($("#quizhub-ad-duration").value),interval=Number($("#quizhub-ad-interval").value),maxDisplays=Number($("#quizhub-ad-count").value);
+   const duration=Number($("#quizhub-ad-duration").value),intervalRaw=$("#quizhub-ad-interval").value.trim(),countRaw=$("#quizhub-ad-count").value.trim();
+   const interval=intervalRaw===""?null:Number(intervalRaw),maxDisplays=countRaw===""?null:Number(countRaw);
    if(!Number.isInteger(duration)||duration<1||duration>300)throw Error("Display time must be between 1 and 300 seconds.");
-   if(!Number.isInteger(interval)||interval<10||interval>86400)throw Error("Repeat interval must be between 10 and 86400 seconds.");
-   if(!Number.isInteger(maxDisplays)||maxDisplays<1||maxDisplays>10)throw Error("Maximum displays must be between 1 and 10.");
+   if(interval!==null&&(!Number.isInteger(interval)||interval<10||interval>86400))throw Error("Repeat interval must be between 10 and 86400 seconds, or left blank.");
+   if(maxDisplays!==null&&(!Number.isInteger(maxDisplays)||maxDisplays<1||maxDisplays>10))throw Error("Maximum displays must be between 1 and 10, or left blank.");
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
    uploadedPath=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"/"+safeName;
    const {error:uploadError}=await supabase.storage.from("quizhub-advertisements").upload(uploadedPath,file,{upsert:false,contentType:file.type});
