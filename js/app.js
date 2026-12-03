@@ -501,9 +501,9 @@ async function initQuiz(){
 async function initAdmin(){
  const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re)throw re;if(role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
  root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
- <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="popups">Popup messages</button></aside>
+ <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="feedback">Feedback</button><button data-tab="popups">Popup messages</button></aside>
  <section class="glass admin-content" id="admin-content"></section></div>`;
- $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="popups")sitePopupsTab();});
+ $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="feedback")feedbackTab();if(b.dataset.tab==="popups")sitePopupsTab();});
  await structureTab();
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
@@ -661,6 +661,62 @@ async function sitePopupsTab(){
   try{const {error:deleteError}=await supabase.from("site_popups").delete().eq("id",button.dataset.popupDelete);if(deleteError)throw deleteError;await sitePopupsTab();toast("Popup message deleted.");}
   catch(x){toast(x.message||"Could not delete popup message.","error");button.disabled=false;}
  });
+}
+async function feedbackTab(){
+ const c=$("#admin-content");if(!c)return;
+ c.innerHTML=`<span class="eyebrow">STUDENT MESSAGES</span><h2>Feedback management</h2>
+ <p class="muted">Review suggestions and problem reports sent by QuizHub students.</p>
+ <div class="feedback-admin-toolbar">
+  <label>Filter by type<select id="feedback-admin-filter"><option value="">All feedback types</option><option value="Suggestion">Suggestions</option><option value="Problem">Problem reports</option><option value="Other">Other</option></select></label>
+  <label>Search<input id="feedback-admin-search" type="search" placeholder="Search message or student name…"></label>
+  <button type="button" class="btn ghost" id="feedback-admin-refresh">↻ Refresh</button>
+ </div>
+ <div id="feedback-admin-status" aria-live="polite"><div class="empty">Loading feedback…</div></div>`;
+ const host=$("#feedback-admin-status"),filter=$("#feedback-admin-filter"),search=$("#feedback-admin-search");
+ let feedbackRows=[];
+ const dateLabel=value=>{if(!value)return"—";const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});};
+ function render(){
+  const category=filter.value,term=search.value.trim().toLowerCase();
+  const rows=feedbackRows.filter(row=>{
+   const student=row.studentName||"Student";
+   return (!category||row.category===category)&&(!term||[student,row.message,row.category,row.user_id].some(value=>String(value||"").toLowerCase().includes(term)));
+  });
+  const count=feedbackRows.length;
+  host.innerHTML=`<div class="feedback-admin-summary"><span><strong>${count}</strong> ${count===1?"message":"messages"} received</span><span>${rows.length} shown</span></div>
+   ${rows.length?`<div class="table-wrap feedback-admin-table-wrap"><table class="feedback-admin-table"><thead><tr><th>Student</th><th>Type</th><th>Message</th><th>Received</th><th>Action</th></tr></thead><tbody>${rows.map(row=>`<tr>
+    <td><strong>${esc(row.studentName||"Student")}</strong><small class="feedback-student-id">${esc(row.user_id||"")}</small></td>
+    <td><span class="feedback-category-badge ${row.category==="Problem"?"is-problem":row.category==="Suggestion"?"is-suggestion":"is-other"}">${esc(row.category==="Problem"?"Problem report":row.category||"Other")}</span></td>
+    <td class="feedback-message-cell">${esc(row.message||"")}</td>
+    <td class="feedback-date-cell">${esc(dateLabel(row.created_at))}</td>
+    <td><button type="button" class="text-btn danger" data-feedback-delete="${esc(row.id)}">Delete</button></td>
+   </tr>`).join("")}</tbody></table></div>`:'<div class="empty">No feedback matches this filter.</div>'}`;
+  $("[data-feedback-delete]",host).forEach(button=>button.onclick=async()=>{
+   if(!(await uiConfirm("Permanently delete this feedback message?",{danger:true})))return;
+   button.disabled=true;
+   try{const {error}=await supabase.from("feedback").delete().eq("id",button.dataset.feedbackDelete);if(error)throw error;await load();toast("Feedback deleted.");}
+   catch(error){toast(error.message||"Could not delete feedback.","error");button.disabled=false;}
+  });
+ }
+ async function load(){
+  host.innerHTML='<div class="empty">Loading feedback…</div>';
+  try{
+   const {data,error}=await supabase.from("feedback").select("id,user_id,category,message,created_at").order("created_at",{ascending:false}).limit(300);
+   if(error)throw error;
+   feedbackRows=(data||[]).map(row=>({...row,studentName:""}));
+   const ids=[...new Set(feedbackRows.map(row=>row.user_id).filter(Boolean))];
+   if(ids.length){
+    const {data:profiles,error:profileError}=await supabase.from("profiles").select("id,full_name").in("id",ids);
+    if(profileError)console.warn("Feedback student names could not be loaded:",profileError.message);
+    const names=new Map((profiles||[]).map(profile=>[profile.id,profile.full_name]));
+    feedbackRows=feedbackRows.map(row=>({...row,studentName:names.get(row.user_id)||"Student"}));
+   }
+   render();
+  }catch(error){
+   host.innerHTML='<div class="notice error">Feedback could not be loaded. Check the feedback table SELECT permission and the admin-only SELECT policy in Supabase. '+esc(error.message)+'</div>';
+  }
+ }
+ filter.onchange=render;search.oninput=render;$("#feedback-admin-refresh").onclick=load;
+ await load();
 }
 async function studentTab(){const c=$("#admin-content");const {data,error}=await supabase.from("profiles").select("id,full_name,education_level,grade,created_at").order("created_at",{ascending:false}).limit(100);if(error)return msg(c,error.message,true);c.innerHTML=`<span class="eyebrow">USER MANAGEMENT</span><h2>Student accounts</h2><p class="muted">Showing up to 100 registered profiles.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Education</th><th>Grade</th><th>Joined</th></tr></thead><tbody>${(data||[]).map(p=>`<tr><td>${esc(p.full_name||"—")}</td><td>${esc(p.education_level||"—")}</td><td>${esc(p.grade||"—")}</td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join("")}</tbody></table></div>`;}
 initAuth();initStudent();initQuiz();initAdmin();
