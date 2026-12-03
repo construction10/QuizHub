@@ -175,3 +175,24 @@ body.results-page .results-topbar nav a.active:focus{
     -webkit-text-fill-color:#fbbf24!important;
   }
 }
+
+/* Strengths and improvement insights */
+.mr-insight-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mr-insight-columns>div{display:grid;align-content:start;gap:10px}
+.mr-insight-columns h3{font-size:14px;margin:0 0 2px}
+.mr-insight-card{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:5px 10px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card-bg,rgba(120,130,155,.06))}
+.mr-insight-card>span{grid-row:span 2;font-size:22px}
+.mr-insight-card>div:nth-child(2){display:grid;gap:3px;min-width:0}
+.mr-insight-card strong{font-size:12px;overflow-wrap:anywhere}
+.mr-insight-card small{font-size:10px;color:var(--muted)}
+.mr-insight-card>b{font-size:14px}
+.mr-insight-track{grid-column:2/4;height:5px;border-radius:8px;background:var(--line);overflow:hidden}
+.mr-insight-track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#16a34a,#4ade80)}
+.mr-insight-card.focus .mr-insight-track i{background:linear-gradient(90deg,#f97316,#ef4444)}
+.mr-developing{margin-top:15px;padding:12px;border-radius:12px;background:rgba(59,130,246,.08);font-size:12px;line-height:1.7}
+.mr-developing strong{display:block;margin-bottom:4px}
+.mr-share-button,.mr-share-image-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 15px;border:1px solid rgba(255,255,255,.55);border-radius:12px;background:#16a34a;color:#fff;font:700 12px inherit;cursor:pointer}
+.mr-share-image-button{background:#fff;color:#3730a3;border-color:#fff}
+.mr-share-button:hover,.mr-share-image-button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media(max-width:850px){.mr-insight-columns{grid-template-columns:1fr}}
+@media(max-width:560px){.mr-hero-actions{align-items:stretch}.mr-hero-actions .mr-back-link{justify-content:center}.mr-share-button,.mr-share-image-button{min-height:40px;padding:0 11px;font-size:11px}}
