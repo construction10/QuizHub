@@ -76,7 +76,7 @@ async function showActiveAdvertisement(user){
     <div class="quizhub-ad-image-wrap"><img class="quizhub-ad-image" src="${esc(ad.image_url)}" alt="QuizHub advertisement" loading="eager"></div>
     ${ad.title?'<h2 class="quizhub-ad-title">'+esc(ad.title)+'</h2>':""}
     <div class="quizhub-ad-countdown" aria-live="polite">Please wait <strong>${duration}</strong> seconds…</div>
-    <button class="btn primary site-popup-dismiss quizhub-ad-close" type="button" disabled>Close advertisement</button>
+    <button class="btn primary site-popup-dismiss quizhub-ad-close" type="button" disabled hidden>Close advertisement</button>
    </section>`;
    document.body.appendChild(overlay);
    document.body.classList.add("site-popup-open");
@@ -90,6 +90,7 @@ async function showActiveAdvertisement(user){
     if(remaining<=0){
      clearInterval(timer);timer=null;
      closeButton.disabled=false;
+     closeButton.hidden=false;
      overlay.querySelector(".quizhub-ad-countdown").textContent="You can now close this advertisement.";
      closeButton.focus();
     }
