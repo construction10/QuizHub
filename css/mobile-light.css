@@ -80,7 +80,7 @@
 }
 
 /* Mobile dashboard order: Welcome, badges, education, learning, history, analytics. */
-.badge-gallery-preview { display: none; }
+.badge-gallery-preview { display: block; }
 @media screen and (max-width:760px) {
   #student-dashboard-content {
     display: flex;
