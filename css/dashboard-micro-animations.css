@@ -113,3 +113,30 @@
  #student-dashboard-content .subject-select-card:hover,
  #student-dashboard-content .student-quiz-card:hover{transform:none!important}
 }
+
+
+/* Small illustrative icons, matching the My Results visual language. */
+#student-dashboard-content .section-title h2{display:flex;align-items:center;gap:9px}
+#student-dashboard-content .qh-inline-icon{display:inline-grid;place-items:center;font-size:.92em;line-height:1;filter:drop-shadow(0 3px 5px rgba(99,102,241,.16))}
+#student-dashboard-content .qh-stat-label{display:inline-flex;align-items:center;gap:7px}
+#student-dashboard-content .qh-stat-label i{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(99,102,241,.10);font-size:15px;font-style:normal;line-height:1;flex:0 0 25px}
+#student-dashboard-content .subject-card-title{display:flex;align-items:center;gap:9px}
+#student-dashboard-content .qh-subject-icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(99,102,241,.11);font-size:19px;line-height:1;flex:0 0 34px}
+#student-dashboard-content .subject-lesson h4{display:flex;align-items:center;gap:8px}
+#student-dashboard-content .qh-lesson-icon{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:8px;background:rgba(99,102,241,.10);font-size:16px;line-height:1}
+#student-dashboard-content .student-quiz-info>strong{display:flex;align-items:center;gap:7px}
+#student-dashboard-content .qh-quiz-icon{font-size:15px;line-height:1;flex:0 0 auto}
+#student-dashboard-content .qh-inline-icon,
+#student-dashboard-content .qh-stat-label i,
+#student-dashboard-content .qh-subject-icon,
+#student-dashboard-content .qh-lesson-icon,
+#student-dashboard-content .qh-quiz-icon{transition:transform .2s ease}
+#student-dashboard-content .analytics-stat:hover .qh-stat-label i,
+#student-dashboard-content .subject-select-card:hover .qh-subject-icon{transform:translateY(-2px) scale(1.06)}
+@media(prefers-reduced-motion:reduce){
+ #student-dashboard-content .qh-inline-icon,
+ #student-dashboard-content .qh-stat-label i,
+ #student-dashboard-content .qh-subject-icon,
+ #student-dashboard-content .qh-lesson-icon,
+ #student-dashboard-content .qh-quiz-icon{transition:none!important}
+}
