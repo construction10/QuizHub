@@ -194,6 +194,29 @@ async function initStudent(){
     <section class="profile-modal-section profile-account-links"><span class="eyebrow">QUICK LINKS</span><div class="profile-account-actions"><a class="btn ghost" href="admin-dashboard.html">Admin</a><button class="btn ghost" type="button" id="profile-logout">Log out</button></div></section>
 
     <section class="profile-modal-section"><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3><form id="profile-password-form" class="profile-grid"><label>New password<input id="profile-new-password" type="password" minlength="6" autocomplete="new-password" required></label><label>Confirm new password<input id="profile-confirm-password" type="password" minlength="6" autocomplete="new-password" required></label><div class="form-end"><button class="btn ghost">Update password</button><span id="profile-password-message" aria-live="polite"></span></div></form></section>
+
+    <section class="profile-modal-section profile-feedback-section">
+     <span class="eyebrow">YOUR VOICE MATTERS</span>
+     <h3>Give Feedback</h3>
+     <p class="muted">Share a suggestion or report a problem to help us improve QuizHub.</p>
+     <form id="profile-feedback-form" class="profile-feedback-form">
+      <label for="profile-feedback-category">Feedback type
+       <select id="profile-feedback-category" required>
+        <option value="">Choose feedback type</option>
+        <option value="Suggestion">Suggestion</option>
+        <option value="Problem">Report a Problem</option>
+        <option value="Other">Other</option>
+       </select>
+      </label>
+      <label for="profile-feedback-message">Your feedback
+       <textarea id="profile-feedback-message" rows="3" maxlength="1500" placeholder="Write your feedback here..." required></textarea>
+      </label>
+      <div class="profile-feedback-actions">
+       <button class="btn ghost" type="submit" id="profile-feedback-submit">Send Feedback</button>
+       <span id="profile-feedback-status" aria-live="polite"></span>
+      </div>
+     </form>
+    </section>
    </div>
   </section>
  </div>`;
@@ -253,6 +276,24 @@ async function initStudent(){
   }catch(x){msg($("#profile-password-message"),x.message,true);}
   finally{b.disabled=false;}
  };
+ $("#profile-feedback-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,button=$("#profile-feedback-submit"),status=$("#profile-feedback-status");
+  const category=$("#profile-feedback-category").value;
+  const message=$("#profile-feedback-message").value.trim();
+  if(!category||!message){msg(status,"Please choose a feedback type and enter your feedback.",true);return;}
+  button.disabled=true;
+  try{
+   const {error}=await supabase.from("feedback").insert({user_id:user.id,category,message});
+   if(error)throw error;
+   form.reset();
+   msg(status,"Thank you! Your feedback has been sent.");
+  }catch(x){
+   msg(status,x.message||"Could not send feedback. Please try again.",true);
+  }finally{
+   button.disabled=false;
+  }
+ });
  const isAL=()=>$("#education-level").selectedOptions[0]?.dataset.code==="A/L";
  async function loadEducationStreams(){
   if(!isAL()){
