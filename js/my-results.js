@@ -102,7 +102,7 @@ async function shareLatestResultImage(attempt){
   else{const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="quizhub-result.png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);alert("Result image downloaded. Attach it to your WhatsApp message.");}
  }catch(error){if(error?.name!=="AbortError")alert("Could not share the image. Please try again.");}
 }
-function renderOverview(attempts){
+function renderOverview(attempts,rewards={}){
  const total=attempts.length;
  const average=total?attempts.reduce((s,a)=>s+pct(a.percentage),0)/total:0;
  const best=total?Math.max(...attempts.map(a=>pct(a.percentage))):0;
@@ -152,7 +152,7 @@ function renderOverview(attempts){
   <article class="mr-panel mr-subjects"><div class="mr-panel-heading"><div><span class="eyebrow">SUBJECT BREAKDOWN</span><h2>Subject performance</h2><p>Average score by subject</p></div><span class="mr-panel-symbol">🧠</span></div><div class="mr-subject-list">${subjectCards}</div></article>
  </section>
  ${insightMarkup}
- <section class="mr-panel mr-achievements"><div class="mr-panel-heading"><div><span class="eyebrow">MILESTONES</span><h2>Achievements</h2><p>Keep learning to unlock rewards</p></div><span class="mr-xp-chip">⭐ ${Math.round(totalScore)} XP*</span></div><div class="mr-achievement-grid">${achievementData.map(x=>'<article class="mr-achievement '+(x.earned?"earned":"locked")+'"><span>'+x.icon+'</span><div><strong>'+x.name+'</strong><small>'+x.desc+'</small></div><b>'+(x.earned?"✓":"🔒")+'</b></article>').join("")}</div><small class="mr-disclaimer">*XP is an estimated score-based display, not a separately stored reward balance.</small></section>
+ <section class="mr-panel mr-achievements"><div class="mr-panel-heading"><div><span class="eyebrow">MILESTONES</span><h2>Achievements</h2><p>Keep learning to unlock rewards</p></div><span class="mr-xp-chip">⭐ ${num(rewards.total_xp)} XP</span></div><div class="mr-achievement-grid">${achievementData.map(x=>'<article class="mr-achievement '+(x.earned?"earned":"locked")+'"><span>'+x.icon+'</span><div><strong>'+x.name+'</strong><small>'+x.desc+'</small></div><b>'+(x.earned?"✓":"🔒")+'</b></article>').join("")}</div></section>
  <section class="mr-panel mr-history"><div class="mr-panel-heading"><div><span class="eyebrow">YOUR QUIZ JOURNEY</span><h2>Quiz history</h2><p>Select a result to review your answers.</p></div><span class="mr-history-count">${total} results</span></div>
   <div class="mr-table-wrap"><table><thead><tr><th>Quiz</th><th>Subject</th><th>Date</th><th>Score</th><th>Result</th><th></th></tr></thead><tbody>${attempts.map(a=>'<tr><td><strong>'+esc(a.quizzes?.title||"Quiz")+'</strong></td><td>'+esc(a.quizzes?.lessons?.subjects?.name||"—")+'</td><td>'+esc(shortDate(a.completed_at))+'</td><td>'+fmt(a.score)+' / '+fmt(a.total_marks)+'</td><td><span class="mr-result-pill '+(pct(a.percentage)>=80?"good":pct(a.percentage)>=50?"mid":"low")+'">'+Math.round(pct(a.percentage))+'%</span></td><td><button class="btn ghost small" type="button" data-review="'+esc(a.id)+'">Review →</button></td></tr>').join("")}</tbody></table></div>
  </section>
@@ -193,7 +193,9 @@ async function init(){
   if(error)throw error;
   const attempts=Array.isArray(data)?data:[];
   if(!attempts.length){renderEmpty();return;}
-  renderOverview(attempts);
+  let rewards={};
+  try{const {data:rewardData,error:rewardError}=await supabase.rpc("get_my_rewards");if(rewardError)throw rewardError;rewards=rewardData||{};}catch(rewardError){console.warn("XP rewards could not be loaded:",rewardError.message);}
+  renderOverview(attempts,rewards);
   if(showCompletionMessage){
    history.replaceState({},document.title,location.pathname+location.hash);
    showCompletionCelebration(attempts[0]);
