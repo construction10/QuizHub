@@ -79,15 +79,106 @@
   body .mobile-leaderboard-view.hidden { display: none !important; }
 }
 
-/* On phones, keep Analytics & Leaderboard after Quiz history for easier browsing. */
+/* Mobile dashboard order: Welcome, badges, education, learning, history, analytics. */
+.badge-gallery-preview { display: none; }
 @media screen and (max-width:760px) {
   #student-dashboard-content {
     display: flex;
     flex-direction: column;
   }
-  #student-dashboard-content > #analytics {
-    order: 1;
-  }
+  #student-dashboard-content > .welcome { order: 0; }
+  #student-dashboard-content > #badge-gallery { display: block; order: 1; }
+  #student-dashboard-content > #education { order: 2; }
+  #student-dashboard-content > #learning { order: 3; }
+  #student-dashboard-content > #history { order: 4; }
+  #student-dashboard-content > #analytics { order: 5; }
+}
+
+/* Compact achievement gallery, using QuizHub's purple visual identity. */
+.badge-gallery-preview {
+  margin: 0 0 18px;
+  padding: 18px;
+  border: 1px solid #e7e1fb;
+  border-radius: 18px;
+  background: linear-gradient(135deg,#fbfaff 0%,#f1edff 100%);
+  color: #30265b;
+}
+.badge-gallery-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+.badge-gallery-heading .eyebrow { margin: 0 0 4px; color: #8068c9; }
+.badge-gallery-heading h2 { margin: 0; color: #39266e; font-size: 19px; }
+.badge-gallery-heading p { margin: 5px 0 0; color: #766b94; font-size: 11px; }
+.badge-gallery-count {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: #e6defd;
+  color: #6549b4;
+  font-size: 10px;
+  font-weight: 800;
+}
+.badge-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+.badge-preview-card {
+  display: flex;
+  min-width: 0;
+  min-height: 119px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 10px 6px 9px;
+  border: 1px solid #e6def8;
+  border-radius: 13px;
+  background: rgba(255,255,255,.82);
+  text-align: center;
+}
+.badge-preview-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eee8ff;
+  font-size: 19px;
+}
+.badge-preview-card strong {
+  color: #433274;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.badge-preview-card small {
+  min-height: 25px;
+  color: #81769c;
+  font-size: 8px;
+  line-height: 1.35;
+}
+.badge-preview-status {
+  margin-top: auto;
+  color: #8a7caf;
+  font-size: 8px;
+  font-weight: 800;
+}
+.badge-gallery-note {
+  margin: 11px 2px 0;
+  color: #81769c;
+  font-size: 9px;
+  line-height: 1.45;
+  text-align: center;
+}
+@media screen and (max-width:380px) {
+  .badge-gallery-preview { padding: 14px 11px; }
+  .badge-gallery-grid { gap: 6px; }
+  .badge-preview-card { min-height: 113px; padding: 9px 4px 8px; }
+  .badge-preview-card strong { font-size: 9px; }
 }
 
 
