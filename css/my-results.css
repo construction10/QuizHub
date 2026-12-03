@@ -144,3 +144,22 @@
 @keyframes mr-celebration-bounce{0%{opacity:0;transform:scale(.65) rotate(-12deg)}70%{transform:scale(1.08) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @media(max-width:520px){.mr-celebration-backdrop{padding:14px}.mr-celebration-card{width:100%;max-width:390px;padding:30px 20px 22px;border-radius:22px}.mr-celebration-icon{width:72px;height:72px;font-size:41px;margin:13px auto 11px}.mr-celebration-card>p{font-size:12px;margin-bottom:15px}.mr-celebration-score{padding:11px;margin-bottom:15px}.mr-celebration-score strong{font-size:31px}.mr-celebration-continue{min-height:46px}}
 @media(prefers-reduced-motion:reduce){.mr-celebration-backdrop,.mr-celebration-card{transition:none}.mr-celebration-icon{animation:none}.mr-celebration-progress i{animation:none;transform:scaleX(0)}}
+
+
+/* Ensure the active My Results tab keeps the same white label on mobile and desktop. */
+body.results-page .results-topbar nav a.active,
+body.results-page .results-topbar nav a.active:visited,
+body.results-page .results-topbar nav a.active:hover,
+body.results-page .results-topbar nav a.active:focus{
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ background:linear-gradient(120deg,#5369e8,#8973e8)!important;
+}
+@media(max-width:760px){
+ body.results-page .results-topbar nav a.active{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  background:linear-gradient(120deg,#5369e8,#8973e8)!important;
+  text-shadow:0 1px 1px rgba(20,30,70,.12);
+ }
+}
