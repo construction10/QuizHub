@@ -1,5 +1,4 @@
 import { supabase } from "./supabase.js";
-import { initStudentNotifications } from "./notifications.js?v=20261204-delete1";
 
 const root=document.querySelector("#my-results-app");
 const showCompletionMessage=new URLSearchParams(location.search).get("completed")==="1";
@@ -19,7 +18,9 @@ const iconFor=name=>{
  return "✦";
 };
 async function requireUser(){
- const {data:{user},error}=await supabase.auth.getUser();
+ const authRequest=supabase.auth.getUser();
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Sign-in check timed out. Please refresh the page and try again.")),12000));
+ const {data:{user},error}=await Promise.race([authRequest,timeout]);
  if(error)throw error;
  if(!user){location.href="index.html";return null;}
  return user;
@@ -188,9 +189,9 @@ async function openReview(id,button){
 }
 async function init(){
  try{
-  const user=await requireUser();if(!user)return;
-  initStudentNotifications(user).catch(error=>console.warn("Notifications could not be initialized:",error.message));
   root.innerHTML='<div class="results-loading glass"><span class="results-spinner"></span><strong>Loading your personal results…</strong></div>';
+  const user=await requireUser();if(!user)return;
+  import("./notifications.js?v=20261204-delete1").then(({initStudentNotifications})=>initStudentNotifications(user)).catch(error=>console.warn("Notifications could not be initialized:",error.message));
   const {data,error}=await supabase.from("quiz_attempts").select("id,quiz_id,score,total_marks,percentage,completed_at,quizzes(title,lessons(title,subjects(name)))").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(200);
   if(error)throw error;
   const attempts=Array.isArray(data)?data:[];
