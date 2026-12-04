@@ -1,9 +1,122 @@
-.qh-site-footer{width:min(100% - 32px,1200px);margin:18px auto 16px;padding:0 18px;border-top:1px solid var(--line,rgba(135,153,190,.22));color:var(--muted,#71809b);font-size:12px}
-.qh-footer-inner{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.qh-footer-contact{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.qh-footer-link{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--line,rgba(135,153,190,.22));border-radius:9px;color:var(--blue,#5369e8);font-weight:700;text-decoration:none;transition:background .18s,transform .18s}
-.qh-footer-link:hover{background:rgba(83,105,232,.08);text-decoration:none;transform:translateY(-1px)}
-.qh-footer-credit{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;white-space:nowrap}
-.qh-footer-credit span{font-size:11px;color:var(--muted,#71809b)}
-.qh-footer-credit strong{font-size:14px;line-height:1.2;font-weight:800;color:var(--ink,#17213b);letter-spacing:-.2px}
-@media(max-width:560px){.qh-site-footer{width:calc(100% - 24px);padding:0 8px}.qh-footer-inner{min-height:58px;gap:8px}.qh-footer-contact{gap:6px}.qh-footer-link{padding:7px 8px;font-size:11px}.qh-footer-credit{gap:4px}.qh-footer-credit span{font-size:10px}.qh-footer-credit strong{font-size:12px}}
+/* QuizHub modern student-dashboard footer */
+.qh-site-footer{
+  width:min(100% - 32px,1200px);
+  margin:24px auto 18px;
+  padding:0;
+  color:#eef2ff;
+  font-size:12px;
+}
+.qh-footer-inner{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:112px;
+  display:grid;
+  grid-template-columns:minmax(150px,1fr) auto auto;
+  align-items:center;
+  gap:28px;
+  padding:22px 30px;
+  border:1px solid rgba(150,165,255,.22);
+  border-radius:20px;
+  background:linear-gradient(112deg,#101b3d 0%,#20245c 52%,#39246e 100%);
+  box-shadow:0 14px 34px rgba(31,39,103,.16),inset 0 1px 0 rgba(255,255,255,.09);
+}
+.qh-footer-inner:before{
+  content:"QuizHub";
+  position:relative;
+  z-index:1;
+  color:#fff;
+  font-size:20px;
+  line-height:1;
+  font-weight:850;
+  letter-spacing:-.7px;
+}
+.qh-footer-inner:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:230px;
+  height:230px;
+  right:18%;
+  top:-155px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(117,112,255,.34),rgba(117,112,255,0) 70%);
+  pointer-events:none;
+}
+.qh-footer-contact{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.qh-footer-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  padding:8px 14px;
+  border:1px solid rgba(205,214,255,.28);
+  border-radius:11px;
+  background:rgba(255,255,255,.075);
+  color:#f5f7ff;
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+  backdrop-filter:blur(8px);
+}
+.qh-footer-link:hover{
+  background:rgba(255,255,255,.16);
+  border-color:rgba(214,220,255,.55);
+  color:#fff;
+  text-decoration:none;
+  transform:translateY(-2px);
+  box-shadow:0 7px 18px rgba(5,10,35,.2);
+}
+.qh-footer-credit{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:5px;
+  min-width:150px;
+  padding-left:22px;
+  border-left:1px solid rgba(215,220,255,.2);
+  white-space:nowrap;
+}
+.qh-footer-credit span{
+  color:#b9c3ed;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:1.25px;
+  text-transform:uppercase;
+}
+.qh-footer-credit strong{
+  color:#fff;
+  font-size:18px;
+  line-height:1.15;
+  font-weight:850;
+  letter-spacing:-.35px;
+}
+@media(max-width:700px){
+  .qh-site-footer{width:calc(100% - 24px);margin:18px auto 14px}
+  .qh-footer-inner{
+    grid-template-columns:1fr auto;
+    gap:16px;
+    min-height:0;
+    padding:20px;
+    border-radius:17px;
+  }
+  .qh-footer-inner:before{font-size:18px}
+  .qh-footer-contact{grid-column:1/-1;grid-row:2;justify-content:flex-start}
+  .qh-footer-credit{grid-column:2;grid-row:1;min-width:0;padding-left:15px}
+}
+@media(max-width:420px){
+  .qh-footer-inner{grid-template-columns:1fr;gap:15px;padding:18px}
+  .qh-footer-inner:before{grid-column:1;grid-row:1}
+  .qh-footer-credit{grid-column:1;grid-row:2;align-items:flex-start;padding:0;border:0}
+  .qh-footer-contact{grid-column:1;grid-row:3;gap:8px}
+  .qh-footer-link{min-height:36px;padding:8px 12px}
+}
