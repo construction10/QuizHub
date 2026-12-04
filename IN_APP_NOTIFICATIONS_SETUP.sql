@@ -3,11 +3,16 @@
 
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
-  title text not null check (char_length(trim(title)) between 1 and 120),
+  title text check (title is null or char_length(trim(title)) between 1 and 120),
   message text not null check (char_length(trim(message)) between 1 and 3000),
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+
+alter table public.notifications alter column title drop not null;
+alter table public.notifications drop constraint if exists notifications_title_check;
+alter table public.notifications add constraint notifications_title_check
+  check (title is null or char_length(trim(title)) between 1 and 120);
 
 create table if not exists public.notification_recipients (
   id uuid primary key default gen_random_uuid(),
@@ -74,8 +79,8 @@ begin
     raise exception 'Administrator access required';
   end if;
 
-  if p_title is null or char_length(trim(p_title)) not between 1 and 120 then
-    raise exception 'Title must be between 1 and 120 characters';
+  if p_title is not null and char_length(trim(p_title)) > 120 then
+    raise exception 'Title must be 120 characters or fewer';
   end if;
   if p_message is null or char_length(trim(p_message)) not between 1 and 3000 then
     raise exception 'Message must be between 1 and 3000 characters';
@@ -88,7 +93,7 @@ begin
   end if;
 
   insert into public.notifications(title, message, created_by)
-  values (trim(p_title), trim(p_message), auth.uid())
+  values (nullif(trim(p_title), ''), trim(p_message), auth.uid())
   returning id into v_notification_id;
 
   insert into public.notification_recipients(notification_id, user_id)
