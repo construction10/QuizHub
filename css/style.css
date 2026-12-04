@@ -1143,3 +1143,16 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
  vertical-align:middle;box-shadow:0 3px 9px rgba(16,140,82,.10);
 }
 @media(prefers-reduced-motion:reduce){.subject-new-badge{transition:none}}
+
+
+/* Login page: show/hide password control only. */
+.auth-password-field{position:relative;display:flex;align-items:center;width:100%}
+.auth-password-field input{width:100%;padding-right:48px!important}
+.auth-password-toggle{
+ position:absolute;right:9px;top:50%;transform:translateY(-50%);
+ width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+ border:0;border-radius:9px;background:transparent;color:inherit;
+ cursor:pointer;font-size:17px;line-height:1;opacity:.72;
+}
+.auth-password-toggle:hover{opacity:1;background:rgba(127,127,127,.12)}
+.auth-password-toggle:focus-visible{outline:2px solid var(--primary,#5b6ee1);outline-offset:2px}
