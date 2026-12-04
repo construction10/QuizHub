@@ -1108,3 +1108,26 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
   .quiz-answer-option,.quiz-answer-option .answer-letter,.submit-quiz{transition:none!important}
 }
 
+/* Subtle transition between consecutive quiz questions only. */
+#question-list{
+  opacity:1;
+  transform:translateY(0);
+  will-change:opacity,transform;
+}
+#question-list.question-transition-out{
+  opacity:0;
+  transform:translateY(9px);
+  transition:opacity 140ms ease,transform 140ms ease;
+}
+#question-list.question-transition-in{
+  animation:quizQuestionEnter 300ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes quizQuestionEnter{
+  from{opacity:0;transform:translateY(13px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  #question-list.question-transition-out{transition:none}
+  #question-list.question-transition-in{animation:none}
+}
+
