@@ -201,3 +201,55 @@ html[data-theme="dark"] body.results-page .mr-review-score {
     background:linear-gradient(120deg,#5369e8,#8973e8)!important;
   }
 }
+
+/* XP rewards and Badge Gallery — complete dark-mode palette. */
+html[data-theme="dark"] body .rewards-overview {
+  color:#e7ecf8!important;
+  background:linear-gradient(135deg,#1b2638 0%,#252342 100%)!important;
+  border-color:#3b4260!important;
+}
+html[data-theme="dark"] body .rewards-overview :is(.rewards-overview-head h2,.rewards-stat strong,.rewards-activity>strong,.rewards-progress-label strong) {
+  color:#f0f4ff!important;
+}
+html[data-theme="dark"] body .rewards-overview :is(.rewards-overview-head p,.rewards-stat span,.rewards-progress-label span,.rewards-badge-action>span,.rewards-activity-row>span) {
+  color:#aab7cc!important;
+}
+html[data-theme="dark"] body .rewards-overview .rewards-level-pill {
+  color:#d8ceff!important;background:#39345f!important;
+}
+html[data-theme="dark"] body .rewards-overview .rewards-stat {
+  color:#e7ecf8!important;background:#202d42!important;border-color:#3a4962!important;
+}
+html[data-theme="dark"] body .rewards-overview .rewards-progress-track {background:#35415a!important}
+html[data-theme="dark"] body .rewards-overview .rewards-activity {border-color:#3a4962!important}
+html[data-theme="dark"] body .rewards-overview .rewards-activity-row strong {color:#75d6a5!important}
+html[data-theme="dark"] body .rewards-overview .rewards-badge-action {border-color:#3a4962!important}
+html[data-theme="dark"] body .badge-gallery-modal {
+  color:#e7ecf8!important;background:#1b2638!important;
+  border-color:#3a4962!important;box-shadow:0 24px 80px rgba(0,0,0,.55)!important;
+}
+html[data-theme="dark"] body .badge-gallery-modal-head :is(h2,p) {color:#f0f4ff!important}
+html[data-theme="dark"] body .badge-gallery-modal-head p {color:#aab7cc!important}
+html[data-theme="dark"] body .badge-gallery-modal-head .eyebrow {color:#b9a8ff!important}
+html[data-theme="dark"] body .badge-gallery-modal .badge-gallery-count {
+  color:#d8ceff!important;background:#39345f!important;
+}
+html[data-theme="dark"] body .badge-gallery-modal-close {
+  color:#e7ecf8!important;background:#26344a!important;border-color:#40516e!important;
+}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card {
+  color:#dce5f6!important;background:#202d42!important;border-color:#3a4962!important;
+}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card strong {color:#f0f4ff!important}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card small,
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-status,
+html[data-theme="dark"] body .badge-gallery-modal .badge-gallery-note {color:#aab7cc!important}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-icon {background:#303957!important}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card.is-earned {
+  background:#183b32!important;border-color:#34765a!important;
+}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card.is-earned .badge-preview-status {color:#8de0b4!important}
+html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card.is-locked .badge-preview-status {color:#aab7cc!important}
+html[data-theme="dark"] body .badge-gallery-modal .empty {color:#aab7cc!important;background:#202d42!important;border-color:#3a4962!important}
+html[data-theme="dark"] body .badge-gallery-modal-backdrop {background:rgba(2,7,16,.78)!important}
+
