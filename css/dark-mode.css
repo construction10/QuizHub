@@ -253,3 +253,22 @@ html[data-theme="dark"] body .badge-gallery-modal .badge-preview-card.is-locked 
 html[data-theme="dark"] body .badge-gallery-modal .empty {color:#aab7cc!important;background:#202d42!important;border-color:#3a4962!important}
 html[data-theme="dark"] body .badge-gallery-modal-backdrop {background:rgba(2,7,16,.78)!important}
 
+/* Quiz page: correct-answer feedback box, dark mode only. */
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct {
+  color:#b9f2d3!important;
+  background:#173b30!important;
+  border-color:#34765a!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct strong,
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct p {
+  color:#b9f2d3!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct .quiz-explanation {
+  color:#d0f5df!important;
+  border-color:#34765a!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct .feedback-symbol {
+  color:#b9f2d3!important;
+  background:#245541!important;
+}
+
