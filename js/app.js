@@ -704,7 +704,7 @@ async function initQuiz(){
   root.innerHTML=`<section class="glass quiz-heading quiz-heading-modern"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}</span></section><section class="glass quiz-progress-shell"><div class="quiz-progress-top"><span id="quiz-progress-label">QUESTION 1 OF ${questions.length}</span><strong id="quiz-progress-percent">0%</strong></div><div class="quiz-progress-track"><span id="quiz-progress-bar"></span></div></section><form id="attempt-form" class="quiz-one-form" novalidate><div id="question-list"></div><div id="answer-feedback" aria-live="polite"></div><button class="btn primary submit-quiz" type="submit">Submit Answer <span aria-hidden="true">→</span></button></form><div id="quiz-result"></div>`;
   const form=$("#attempt-form"),questionHost=$("#question-list"),feedback=$("#answer-feedback"),submit=$(".submit-quiz");
   function renderQuestion(){
-   locked=false;feedback.innerHTML="";
+   locked=false;answerSubmitted=false;feedback.innerHTML="";
    const x=questions[current],questionOpts=(opts||[]).filter(o=>o.question_id===x.id);
    const pct=Math.round((current/questions.length)*100);
    $("#quiz-progress-label").textContent=`QUESTION ${current+1} OF ${questions.length}`;
@@ -739,8 +739,13 @@ async function initQuiz(){
   }
   renderQuestion();
   const timer=setInterval(()=>{left=Math.max(0,left-1);const t=$("#timer");if(t)t.textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0)finishQuiz();},1000);
+  let answerSubmitted=false;
   form.onsubmit=async e=>{
    e.preventDefault();if(locked||finished)return;
+   if(answerSubmitted){
+    if(current>=questions.length-1){await finishQuiz();return;}
+    current++;renderQuestion();return;
+   }
    const chosen=$('input[name="answer"]:checked',form);if(!chosen){feedback.innerHTML='<div class="quiz-feedback quiz-feedback-warn">Please select an answer first.</div>';return;}
    locked=true;submit.disabled=true;submit.textContent="Checking answer…";
    const question=questions[current],selectedId=chosen.value;answers[question.id]=selectedId;
@@ -755,15 +760,12 @@ async function initQuiz(){
     feedback.innerHTML=data.is_correct
      ?`<div class="quiz-feedback quiz-feedback-correct"><span class="feedback-symbol">✓</span><div><strong>Correct answer!</strong><p>Well done. Correct answer: <b>${esc(data.correct_option_text||"")}</b></p>${data.explanation?`<p class="quiz-explanation">${esc(data.explanation)}</p>`:""}</div></div>`
      :`<div class="quiz-feedback quiz-feedback-wrong"><span class="feedback-symbol">✕</span><div><strong>Not quite right</strong><p>Correct answer: <b>${esc(data.correct_option_text||"")}</b></p>${data.explanation?`<p class="quiz-explanation">${esc(data.explanation)}</p>`:""}</div></div>`;
-    submit.textContent=current===questions.length-1?"Finishing quiz…":"Next question loading…";
-    $("#quiz-progress-bar").style.width=`${Math.round(((current+1)/questions.length)*100)}%`;
-    await new Promise(resolve=>setTimeout(resolve,2000));
-    if(finished)return;
-    current++;
-    if(current>=questions.length){await finishQuiz();return;}
-    questionHost.classList.add("quiz-question-exit");
-    await new Promise(resolve=>setTimeout(resolve,180));
-    renderQuestion();questionHost.classList.remove("quiz-question-exit");
+    answerSubmitted=true;locked=false;
+    const completedPct=Math.round(((current+1)/questions.length)*100);
+    $("#quiz-progress-bar").style.width=`${completedPct}%`;
+    $("#quiz-progress-percent").textContent=`${completedPct}%`;
+    submit.disabled=false;
+    submit.innerHTML=current===questions.length-1?'Finish Quiz <span aria-hidden="true">✓</span>':'Next Question <span aria-hidden="true">→</span>';
    }catch(err){locked=false;submit.disabled=false;submit.textContent="Submit Answer";msg(feedback,err.message,true);}
   };
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
