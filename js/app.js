@@ -1362,8 +1362,34 @@ async function studentTab(){
    '<div class="student-drawer-profile-head"><span class="student-drawer-avatar">'+esc((s.full_name||s.email||"S").trim().slice(0,1).toUpperCase())+'</span><span class="eyebrow">STUDENT PROFILE</span><h2>'+safeName(s.full_name)+'</h2><p>'+esc(s.email||"Email unavailable")+'</p><span class="student-status '+(s.is_online?"is-online":"is-offline")+'">'+(s.is_online?"Online now":"Offline")+'</span></div>'+
    '<div class="student-drawer-section"><h3>Personal information</h3><dl><div><dt>Education</dt><dd>'+esc(s.education_level||"—")+'</dd></div><div><dt>Grade</dt><dd>'+esc(s.grade||"—")+'</dd></div><div><dt>Registered</dt><dd>'+dateTime(s.created_at)+'</dd></div><div><dt>Last login</dt><dd>'+dateTime(s.last_sign_in_at)+'</dd></div></dl></div>'+
    '<div class="student-drawer-section"><h3>Student statistics</h3><div class="student-drawer-stats"><div><strong>'+number(s.attempts_count)+'</strong><small>Quiz attempts</small></div><div><strong>'+percent(s.average_percentage)+'</strong><small>Average score</small></div><div><strong>'+percent(s.highest_percentage)+'</strong><small>Highest score</small></div></div></div>'+
-   '<div class="student-drawer-section"><h3>Quiz history</h3>'+(error?'<p class="notice error">'+esc(error.message)+'</p>':results.length?'<div class="student-history-list">'+results.map(x=>'<article><div><strong>'+esc(x.quiz_title||"Quiz")+'</strong><small>'+dateTime(x.completed_at)+'</small></div><b>'+number(x.score)+' / '+number(x.total_marks)+' <span>'+percent(x.percentage)+'</span></b></article>').join("")+'</div>':'<p class="empty">This student has not completed any quizzes yet.</p>')+'</div>';
+   '<div class="student-drawer-section"><h3>Quiz history</h3>'+(error?'<p class="notice error">'+esc(error.message)+'</p>':results.length?'<div class="student-history-list">'+results.map(x=>'<article><div><strong>'+esc(x.quiz_title||"Quiz")+'</strong><small>'+dateTime(x.completed_at)+'</small></div><b>'+number(x.score)+' / '+number(x.total_marks)+' <span>'+percent(x.percentage)+'</span></b></article>').join("")+'</div>':'<p class="empty">This student has not completed any quizzes yet.</p>')+'</div>'+
+   '<div class="student-drawer-section student-delete-zone"><h3>Danger zone</h3><p class="muted">Permanently delete this student account and all related learning records, results, rewards and profile data.</p><button class="btn danger" type="button" id="delete-student-account">Delete student permanently</button></div>';
   panel.querySelector(".student-drawer-close").onclick=close;
+  panel.querySelector("#delete-student-account").onclick=async()=>{
+   const button=panel.querySelector("#delete-student-account");
+   const typed=await uiDialog({title:"Permanently delete student?",message:"This action cannot be undone. The student's login account, profile, quiz attempts, answers, marks, averages, rewards, notifications and related records will be deleted. Type DELETE to confirm.",value:"",confirmLabel:"Delete permanently",danger:true});
+   if(typed===null)return;
+   if(String(typed).trim()!=="DELETE"){toast("Confirmation text did not match. Student was not deleted.","error");return;}
+   button.disabled=true;button.textContent="Deleting…";
+   try{
+    const {data:files,error:listError}=await supabase.storage.from("quizhub-avatars").list(id,{limit:100});
+    if(listError)throw new Error("Could not check the student's profile photo storage. No data was deleted. "+listError.message);
+    const avatarPaths=(files||[]).filter(file=>file.name&&!file.id).map(file=>id+"/"+file.name);
+    const {error:deleteError}=await supabase.rpc("delete_quizhub_student",{p_student_id:id});
+    if(deleteError)throw deleteError;
+    let storageWarning="";
+    if(avatarPaths.length){
+     const {error:storageError}=await supabase.storage.from("quizhub-avatars").remove(avatarPaths);
+     if(storageError)storageWarning=" The account and database records were deleted, but profile photo cleanup needs attention: "+storageError.message;
+    }
+    close();
+    toast("Student account and related database records deleted."+storageWarning,storageWarning?"error":"success");
+    await loadOverview(true);
+   }catch(deleteFailure){
+    button.disabled=false;button.textContent="Delete student permanently";
+    toast(deleteFailure.message||"Could not delete this student.","error");
+   }
+  };
  }
  async function loadOverview(showLoading=false){
   if(showLoading)c.querySelectorAll("#refresh-student-management").forEach(b=>{b.disabled=true;b.textContent="Refreshing…";});
