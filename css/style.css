@@ -1131,3 +1131,15 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
   #question-list.question-transition-in{animation:none}
 }
 
+
+
+/* NEW marker for subjects with recently added published quizzes. */
+.subject-card-title{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.subject-new-badge{
+ display:inline-flex;align-items:center;justify-content:center;
+ padding:4px 8px;border-radius:999px;
+ background:#dcfce9;color:#087443;border:1px solid #b7f0ce;
+ font-size:10px;line-height:1;font-weight:900;letter-spacing:.7px;
+ vertical-align:middle;box-shadow:0 3px 9px rgba(16,140,82,.10);
+}
+@media(prefers-reduced-motion:reduce){.subject-new-badge{transition:none}}
