@@ -10,11 +10,42 @@ const uiPrompt=(label,value="")=>uiDialog({title:label,value});
 const uiConfirm=(message,{danger=false}={})=>uiDialog({title:danger?"Delete permanently?":"Are you sure?",message,input:false,confirmLabel:danger?"Delete":"Continue",danger});
 async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
 
+
+function audienceFields(prefix){
+ return '<label>Audience<select id="'+prefix+'-audience"><option value="all">All students</option><option value="O/L">O/L students</option><option value="A/L">A/L students</option><option value="grade">Selected grade</option></select></label>'+
+ '<label id="'+prefix+'-grade-wrap" class="hidden">Education level<select id="'+prefix+'-grade-level"><option value="O/L">O/L</option><option value="A/L">A/L</option></select><span class="muted">Choose a grade</span><select id="'+prefix+'-grade"><option value="">All grades</option></select></label>';
+}
+async function setupAudienceFields(prefix,feedbackSelector){
+ const audience=$("#"+prefix+"-audience"),level=$("#"+prefix+"-grade-level"),grade=$("#"+prefix+"-grade"),wrap=$("#"+prefix+"-grade-wrap");
+ const loadGrades=async()=>{
+  const {data:lev,error:le}=await supabase.from("education_levels").select("id").eq("code",level.value).maybeSingle();
+  if(le)throw le;
+  if(!lev){grade.innerHTML='<option value="">All grades</option>';return;}
+  const {data:gs,error:ge}=await supabase.from("grades").select("name").eq("level_id",lev.id).eq("is_active",true).order("sort_order").order("name");
+  if(ge)throw ge;
+  grade.innerHTML='<option value="">All grades</option>'+(gs||[]).map(g=>'<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join("");
+ };
+ audience.onchange=()=>{wrap.classList.toggle("hidden",audience.value!=="grade");if(audience.value==="grade")loadGrades().catch(e=>msg($(feedbackSelector),e.message,true));};
+ level.onchange=()=>loadGrades().catch(e=>msg($(feedbackSelector),e.message,true));
+}
+function readAudience(prefix){
+ const target=$("#"+prefix+"-audience").value;
+ return {audience_level:target==="O/L"||target==="A/L"?target:target==="grade"?$("#"+prefix+"-grade-level").value:"all",
+  audience_grade:target==="grade"?($("#"+prefix+"-grade").value||null):null};
+}
+async function studentMatchesAudience(user,level,grade){
+ if(!level||level==="all")return true;
+ const {data:profile,error}=await supabase.from("profiles").select("education_level,grade").eq("id",user.id).maybeSingle();
+ if(error)throw error;
+ return !!profile&&profile.education_level===level&&(!grade||profile.grade===grade);
+}
+
 async function showActiveSitePopup(user){
  try{
-  const {data:popup,error}=await supabase.from("site_popups").select("id,title,message,updated_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  const {data:popup,error}=await supabase.from("site_popups").select("id,title,message,updated_at,audience_level,audience_grade").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
   if(!popup)return;
+  if(!await studentMatchesAudience(user,popup.audience_level,popup.audience_grade))return;
   const {data:{session}}=await supabase.auth.getSession();
   const sessionId=session?.access_token?.slice(-20)||"active-session";
   const seenKey="quizhub_popup_seen_"+user.id+"_"+popup.id+"_"+sessionId+"_"+(popup.updated_at||"");
@@ -116,9 +147,10 @@ async function showActiveAdvertisement(user){
  let overlay=null,timer=null,waitTimer=null,firstCloseResolve,firstCloseDone=false;
  const firstClose=new Promise(resolve=>{firstCloseResolve=resolve;});
  try{
-  const {data:ad,error}=await supabase.from("site_advertisements").select("id,title,image_url,display_duration_seconds,repeat_interval_seconds,max_displays,updated_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  const {data:ad,error}=await supabase.from("site_advertisements").select("id,title,image_url,display_duration_seconds,repeat_interval_seconds,max_displays,updated_at,audience_level,audience_grade").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
   if(!ad)return;
+  if(!await studentMatchesAudience(user,ad.audience_level,ad.audience_grade))return;
   const key="quizhub_ad_session_state_"+user.id+"_"+ad.id+"_"+(ad.updated_at||"");
   const readState=()=>{try{const value=JSON.parse(sessionStorage.getItem(key)||"null");return value&&typeof value==="object"?{count:Math.max(0,Number(value.count)||0),nextAt:Math.max(0,Number(value.nextAt)||0),disabled:value.disabled===true}:{count:0,nextAt:0,disabled:false};}catch{return {count:0,nextAt:0,disabled:false};}};
   const saveState=value=>{try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}};
@@ -971,6 +1003,7 @@ async function sitePopupsTab(){
  <form id="site-popup-form" class="admin-form wide">
   <label>Popup title (optional)<input id="site-popup-title-input" maxlength="100" placeholder="e.g. Important announcement"></label>
   <label>Message<textarea id="site-popup-message-input" rows="5" maxlength="3000" required placeholder="Type the message students should see…"></textarea></label>
+  ${audienceFields("site-popup")}
   <label class="site-popup-active-choice"><input id="site-popup-active-input" type="checkbox" checked> Show this message immediately</label>
   <button class="btn primary" type="submit">Save popup message</button>
  </form>
@@ -981,14 +1014,15 @@ async function sitePopupsTab(){
   <button type="button" class="text-btn" data-popup-toggle="${item.id}" data-active="${item.is_active}">${item.is_active?"Deactivate":"Activate"}</button>
   <button type="button" class="text-btn danger" data-popup-delete="${item.id}">Delete</button>
  </article>`).join("")||'<div class="empty">No popup messages have been created yet.</div>'}</div>`;
+ setupAudienceFields("site-popup","#site-popup-admin-feedback");
  $("#site-popup-form").onsubmit=async e=>{
   e.preventDefault();const button=$('button[type="submit"]',e.currentTarget);button.disabled=true;
   try{
-   const title=$("#site-popup-title-input").value.trim(),message=$("#site-popup-message-input").value.trim(),active=$("#site-popup-active-input").checked;
+   const title=$("#site-popup-title-input").value.trim(),message=$("#site-popup-message-input").value.trim(),active=$("#site-popup-active-input").checked,audience=readAudience("site-popup");
    if(title.length>100)throw Error("The title must be 100 characters or fewer.");
     if(!message)throw Error("Please enter a message.");
    if(active){const {error:deactivateError}=await supabase.from("site_popups").update({is_active:false}).eq("is_active",true);if(deactivateError)throw deactivateError;}
-   const {error:insertError}=await supabase.from("site_popups").insert({title:title||null,message,is_active:active});if(insertError)throw insertError;
+   const {error:insertError}=await supabase.from("site_popups").insert({title:title||null,message,is_active:active,...audience});if(insertError)throw insertError;
    await sitePopupsTab();
    toast("Popup message saved.");
   }catch(x){msg($("#site-popup-admin-feedback"),x.message,true);}
@@ -1071,6 +1105,7 @@ async function advertisementsTab(){
  <p class="muted">Upload an image advertisement. Only one advertisement can be active at a time.</p>
  <form id="quizhub-ad-form" class="admin-form wide">
   <label>Advertisement title (optional)<input id="quizhub-ad-title" maxlength="100" placeholder="Short title"></label>
+  ${audienceFields("quizhub-ad")}
   <label>Advertisement image (JPG, PNG or WebP)<input id="quizhub-ad-image" type="file" accept="image/png,image/jpeg,image/webp" required></label>
   <label>Minimum display time (seconds)<input id="quizhub-ad-duration" type="number" min="1" max="300" value="8" required></label>
   <label>Wait after closing before showing again (seconds) <span class="muted">(optional)</span><input id="quizhub-ad-interval" type="number" min="10" max="86400" placeholder="Leave blank to disable automatic repeat"></label>
@@ -1095,6 +1130,7 @@ async function advertisementsTab(){
   <button type="button" class="text-btn" data-ad-toggle="${item.id}" data-active="${item.is_active}">${item.is_active?"Deactivate":"Activate"}</button>
   <button type="button" class="text-btn danger" data-ad-delete="${item.id}" data-path="${esc(item.image_path)}">Delete</button>
  </article>`).join("")||'<div class="empty">No advertisements have been uploaded yet.</div>'}</div>`;
+ setupAudienceFields("quizhub-ad","#quizhub-ad-feedback");
  const fromInput=$("#ad-analytics-from"),toInput=$("#ad-analytics-to"),adFilter=$("#ad-analytics-ad"),analyticsHost=$("#ad-analytics-content");
  const today=new Date(),startDate=new Date(today);startDate.setDate(today.getDate()-29);
  const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1140,6 +1176,7 @@ async function advertisementsTab(){
    if(!file)throw Error("Please choose an advertisement image.");
    if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Please upload a JPG, PNG or WebP image.");
    if(file.size>5*1024*1024)throw Error("The image must be 5 MB or smaller.");
+   const audience=readAudience("quizhub-ad");
    const duration=Number($("#quizhub-ad-duration").value),intervalRaw=$("#quizhub-ad-interval").value.trim(),countRaw=$("#quizhub-ad-count").value.trim();
    const interval=intervalRaw===""?null:Number(intervalRaw),maxDisplays=countRaw===""?null:Number(countRaw);
    if(!Number.isInteger(duration)||duration<1||duration>300)throw Error("Display time must be between 1 and 300 seconds.");
@@ -1152,7 +1189,7 @@ async function advertisementsTab(){
    const {data:publicData}=supabase.storage.from("quizhub-advertisements").getPublicUrl(uploadedPath);
    const active=$("#quizhub-ad-active").checked;
    if(active){const {error:offError}=await supabase.from("site_advertisements").update({is_active:false}).eq("is_active",true);if(offError)throw offError;}
-   const {error:insertError}=await supabase.from("site_advertisements").insert({title:$("#quizhub-ad-title").value.trim()||null,image_url:publicData.publicUrl,image_path:uploadedPath,display_duration_seconds:duration,repeat_interval_seconds:interval,max_displays:maxDisplays,is_active:active});
+   const {error:insertError}=await supabase.from("site_advertisements").insert({title:$("#quizhub-ad-title").value.trim()||null,image_url:publicData.publicUrl,image_path:uploadedPath,display_duration_seconds:duration,repeat_interval_seconds:interval,max_displays:maxDisplays,is_active:active,...audience});
    if(insertError)throw insertError;
    await advertisementsTab();toast("Advertisement uploaded successfully.");
   }catch(error){
