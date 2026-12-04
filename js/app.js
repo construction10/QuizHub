@@ -1020,14 +1020,14 @@ async function notificationsTab(){
  c.innerHTML='<span class="eyebrow">STUDENT COMMUNICATION</span><h2>In-App Notifications</h2>'+
  '<p class="muted">Send an instant notification to all students, O/L, A/L, or a selected grade. Notifications appear in the bell while students are using QuizHub and remain in their notification history.</p>'+
  '<form id="qh-notification-form" class="admin-form wide">'+
- '<label>Notification title<input id="qh-notification-title" maxlength="120" required placeholder="e.g. New quiz available"></label>'+
+ '<label>Notification title <span class="muted">(optional)</span><input id="qh-notification-title" maxlength="120" placeholder="Leave blank to send without a title"></label>'+
  '<label>Message<textarea id="qh-notification-message" rows="4" maxlength="3000" required placeholder="Write your notification…"></textarea></label>'+
  '<label>Audience<select id="qh-notification-audience"><option value="all">All students</option><option value="O/L">O/L students</option><option value="A/L">A/L students</option><option value="grade">Selected grade</option></select></label>'+
  '<label id="qh-notification-grade-wrap" class="hidden">Education level<select id="qh-notification-grade-level"><option value="O/L">O/L</option><option value="A/L">A/L</option></select><span class="muted">Choose a grade</span><select id="qh-notification-grade"><option value="">All grades</option></select></label>'+
  '<button class="btn primary" type="submit" id="qh-notification-send">Send notification</button></form>'+
  '<div id="qh-notification-feedback" aria-live="polite"></div>'+
  '<h2 class="subheading">Recently sent</h2><div class="manage-list qh-notification-admin-list">'+
- ((items||[]).map(n=>'<article class="quiz-admin-item"><div><b>'+esc(n.title)+'</b><small>'+new Date(n.created_at).toLocaleString()+'</small><p>'+esc(n.message)+'</p></div></article>').join("")||'<div class="empty">No notifications have been sent yet.</div>')+'</div>';
+ ((items||[]).map(n=>'<article class="quiz-admin-item"><div><b>'+esc(n.title||'Notification')+'</b><small>'+new Date(n.created_at).toLocaleString()+'</small><p>'+esc(n.message)+'</p></div></article>').join("")||'<div class="empty">No notifications have been sent yet.</div>')+'</div>';
  const audience=$("#qh-notification-audience"),level=$("#qh-notification-grade-level"),grade=$("#qh-notification-grade"),wrap=$("#qh-notification-grade-wrap");
  const loadGrades=async()=>{
   const {data:lev,error:le}=await supabase.from("education_levels").select("id").eq("code",level.value).maybeSingle();
@@ -1050,7 +1050,7 @@ async function notificationsTab(){
    const educationLevel=target==="O/L"||target==="A/L"?target:target==="grade"?level.value:null;
    const targetGrade=target==="grade"?(grade.value||null):null;
    const {data,error}=await supabase.rpc("send_quizhub_notification",{
-    p_title:$("#qh-notification-title").value.trim(),
+    p_title:$("#qh-notification-title").value.trim()||null,
     p_message:$("#qh-notification-message").value.trim(),
     p_education_level:educationLevel,
     p_grade:targetGrade
