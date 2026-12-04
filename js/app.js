@@ -1063,7 +1063,7 @@ async function notificationsTab(){
  '<div id="qh-notification-feedback" aria-live="polite"></div>'+
  '<h2 class="subheading">Recently sent</h2><div class="manage-list qh-notification-admin-list">'+
  ((items||[]).map(n=>'<article class="quiz-admin-item"><div><b>'+esc(n.title||'Notification')+'</b><small>'+new Date(n.created_at).toLocaleString()+'</small><p>'+esc(n.message)+'</p></div><button type="button" class="text-btn danger" data-notification-delete="'+esc(n.id)+'">Delete</button></article>').join("")||'<div class="empty">No notifications have been sent yet.</div>')+'</div>';
- $(".qh-notification-admin-list [data-notification-delete]").forEach(button=>button.onclick=async()=>{
+ $$(".qh-notification-admin-list [data-notification-delete]").forEach(button=>button.onclick=async()=>{
   if(!confirm("Delete this notification for all students? This cannot be undone."))return;
   button.disabled=true;
   try{const {error:deleteError}=await supabase.from("notifications").delete().eq("id",button.dataset.notificationDelete);if(deleteError)throw deleteError;toast("Notification deleted for all students.");await notificationsTab();}
