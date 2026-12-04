@@ -700,10 +700,11 @@ async function initQuiz(){
   const ids=questions.map(x=>x.id);
   const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
   let current=0,left=Math.max(1,Number(q.duration_minutes)||1)*60,locked=false,finished=false,answerSubmitted=false;
-  const answers={};let score=0,totalMarks=questions.reduce((n,x)=>n+Number(x.marks||0),0);
+  const answers={};let score=0,advanceTimer=null,totalMarks=questions.reduce((n,x)=>n+Number(x.marks||0),0);
   root.innerHTML=`<section class="glass quiz-heading quiz-heading-modern"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}</span></section><section class="glass quiz-progress-shell"><div class="quiz-progress-top"><span id="quiz-progress-label">QUESTION 1 OF ${questions.length}</span><strong id="quiz-progress-percent">0%</strong></div><div class="quiz-progress-track"><span id="quiz-progress-bar"></span></div></section><form id="attempt-form" class="quiz-one-form" novalidate><div id="question-list"></div><div id="answer-feedback" aria-live="polite"></div><button class="btn primary submit-quiz" type="submit">Submit Answer <span aria-hidden="true">→</span></button></form><div id="quiz-result"></div>`;
   const form=$("#attempt-form"),questionHost=$("#question-list"),feedback=$("#answer-feedback"),submit=$(".submit-quiz");
   function renderQuestion(){
+   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
    locked=false;answerSubmitted=false;feedback.innerHTML="";
    const x=questions[current],questionOpts=(opts||[]).filter(o=>o.question_id===x.id);
    const pct=Math.round((current/questions.length)*100);
@@ -714,7 +715,9 @@ async function initQuiz(){
    submit.disabled=false;submit.innerHTML='Submit Answer <span aria-hidden="true">→</span>';
   }
   async function finishQuiz(){
-   if(finished)return;finished=true;clearInterval(timer);
+   if(finished)return;
+   if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null;}
+   finished=true;clearInterval(timer);
    submit.disabled=true;submit.textContent="Saving your result…";
    try{
     const {data,error}=await supabase.rpc("submit_quiz_attempt",{p_quiz_id:id,p_answers:answers,p_attempt_key:attemptKey});if(error)throw error;
@@ -741,10 +744,6 @@ async function initQuiz(){
   const timer=setInterval(()=>{left=Math.max(0,left-1);const t=$("#timer");if(t)t.textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0)finishQuiz();},1000);
   form.onsubmit=async e=>{
    e.preventDefault();if(locked||finished)return;
-   if(answerSubmitted){
-    if(current>=questions.length-1){await finishQuiz();return;}
-    current++;renderQuestion();return;
-   }
    const chosen=$('input[name="answer"]:checked',form);if(!chosen){feedback.innerHTML='<div class="quiz-feedback quiz-feedback-warn">Please select an answer first.</div>';return;}
    locked=true;submit.disabled=true;submit.textContent="Checking answer…";
    const question=questions[current],selectedId=chosen.value;answers[question.id]=selectedId;
@@ -763,8 +762,13 @@ async function initQuiz(){
     const completedPct=Math.round(((current+1)/questions.length)*100);
     $("#quiz-progress-bar").style.width=`${completedPct}%`;
     $("#quiz-progress-percent").textContent=`${completedPct}%`;
-    submit.disabled=false;
-    submit.innerHTML=current===questions.length-1?'Finish Quiz <span aria-hidden="true">✓</span>':'Next Question <span aria-hidden="true">→</span>';
+    submit.disabled=true;
+    submit.textContent=current===questions.length-1?"Finishing quiz in 2.5 seconds…":"Next question in 2.5 seconds…";
+    advanceTimer=setTimeout(()=>{
+     advanceTimer=null;
+     if(current>=questions.length-1)finishQuiz();
+     else{current++;renderQuestion();}
+    },2500);
    }catch(err){locked=false;submit.disabled=false;submit.textContent="Submit Answer";msg(feedback,err.message,true);}
   };
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
