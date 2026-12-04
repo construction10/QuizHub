@@ -15,7 +15,7 @@ async function loadFooter(){
     if(s.email_address)links.push('<a class="qh-footer-link" href="mailto:'+encodeURIComponent(s.email_address).replace(/%40/g,"@")+'">✉ Email</a>');
     if(s.telegram_link)links.push('<a class="qh-footer-link" href="'+escapeAttr(s.telegram_link)+'" target="_blank" rel="noopener noreferrer">➤ Telegram</a>');
     host.innerHTML='<div class="qh-footer-inner">'+
-      (contact?'<div class="qh-footer-contact" aria-label="Contact links">'+links.join("")+'</div>':'<span></span>')+
+      (contact?'<div class="qh-footer-contact"><span class="qh-footer-contact-title">Contact Us</span><div class="qh-footer-contact-links" aria-label="Contact links">'+links.join("")+'</div></div>':'<span></span>')+
       (developer?'<div class="qh-footer-credit"><span>Developed by</span><strong>'+escapeHtml(s.developer_name)+'</strong></div>':'')+
       '</div>';
   }catch(error){
