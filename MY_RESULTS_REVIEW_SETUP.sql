@@ -20,7 +20,7 @@ begin
      'id',a.id,'quiz_id',a.quiz_id,'score',a.score,
      'total_marks',a.total_marks,'percentage',a.percentage,
      'completed_at',a.completed_at,'quiz_title',q.title,
-     'subject_name',s.name
+     'lesson_name',l.title,'subject_name',s.name
    ),
    'answers',coalesce((
      select jsonb_agg(jsonb_build_object(
