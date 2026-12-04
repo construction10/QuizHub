@@ -21,9 +21,13 @@
     button.type = "button";
     button.className = "theme-toggle";
     button.addEventListener("click", () => apply(theme === "dark" ? "light" : "dark"));
+    const notification = document.querySelector("#notification-bell");
     const avatar = document.querySelector("#profile-avatar-trigger");
     const host = document.querySelector(".top-actions");
-    if (avatar && avatar.parentElement) {
+    if (notification && notification.parentElement) {
+      notification.parentElement.insertBefore(button, notification);
+      button.classList.add("theme-toggle-near-profile");
+    } else if (avatar && avatar.parentElement) {
       avatar.parentElement.insertBefore(button, avatar);
       button.classList.add("theme-toggle-near-profile");
     } else if (host) host.append(button);
