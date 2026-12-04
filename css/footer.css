@@ -4,15 +4,15 @@
   margin:18px auto 14px;
   padding:0;
   color:#71809b;
-  font-size:12px;
+  font-size:13px;
 }
 .qh-footer-inner{
   position:relative;
   display:grid;
   grid-template-columns:minmax(150px,1fr) auto auto;
   align-items:center;
-  gap:28px;
-  padding:20px 8px;
+  gap:32px;
+  padding:23px 10px;
   border:0;
   border-top:1px solid rgba(135,153,190,.22);
   border-radius:0;
@@ -22,7 +22,7 @@
 .qh-footer-inner:before{
   content:"QuizHub";
   color:#1d2b52;
-  font-size:20px;
+  font-size:22px;
   line-height:1;
   font-weight:850;
   letter-spacing:-.7px;
@@ -33,12 +33,12 @@
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:9px;
+  gap:10px;
 }
 .qh-footer-contact-title{
   align-self:flex-start;
   color:#5369e8;
-  font-size:10px;
+  font-size:11px;
   font-weight:800;
   letter-spacing:1.2px;
   text-transform:uppercase;
@@ -55,13 +55,13 @@
   align-items:center;
   justify-content:center;
   gap:7px;
-  min-height:35px;
-  padding:7px 12px;
+  min-height:39px;
+  padding:8px 14px;
   border:1px solid rgba(135,153,190,.22);
   border-radius:10px;
   background:rgba(255,255,255,.58);
   color:#5369e8;
-  font-size:12px;
+  font-size:13px;
   font-weight:700;
   text-decoration:none;
   transition:background .2s ease,border-color .2s ease,transform .2s ease;
@@ -78,9 +78,9 @@
   flex-direction:row;
   align-items:center;
   justify-content:center;
-  gap:11px;
-  min-width:150px;
-  padding-left:22px;
+  gap:12px;
+  min-width:165px;
+  padding-left:25px;
   border-left:1px solid rgba(135,153,190,.22);
   white-space:nowrap;
 }
@@ -88,9 +88,9 @@
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  flex:0 0 34px;
-  width:34px;
-  height:34px;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
   border:1px solid rgba(57,72,102,.18);
   border-radius:10px;
   background:rgba(57,72,102,.06);
@@ -108,14 +108,14 @@
 }
 .qh-footer-credit-text span{
   color:#8793ad;
-  font-size:10px;
+  font-size:11px;
   font-weight:700;
   letter-spacing:1.1px;
   text-transform:uppercase;
 }
 .qh-footer-credit strong{
   color:#394866;
-  font-size:16px;
+  font-size:18px;
   line-height:1.15;
   font-weight:800;
   letter-spacing:-.25px;
@@ -131,12 +131,12 @@
     grid-template-columns:minmax(48px,.75fr) minmax(0,1.25fr) auto;
     align-items:center;
     gap:clamp(6px,2vw,12px);
-    padding:15px 2px 12px;
+    padding:18px 2px 14px;
   }
   .qh-footer-inner:before{
     grid-column:1;
     grid-row:1;
-    font-size:clamp(15px,4.2vw,18px);
+    font-size:clamp(16px,4.5vw,20px);
     letter-spacing:-.6px;
     white-space:nowrap;
   }
@@ -145,10 +145,10 @@
     grid-row:1;
     min-width:0;
     align-items:flex-start;
-    gap:6px;
+    gap:7px;
   }
   .qh-footer-contact-title{
-    font-size:9px;
+    font-size:10px;
     letter-spacing:.9px;
     white-space:nowrap;
   }
@@ -159,11 +159,11 @@
     flex-wrap:wrap;
   }
   .qh-footer-link{
-    min-height:29px;
-    padding:5px 7px;
+    min-height:33px;
+    padding:6px 8px;
     border-radius:8px;
     gap:4px;
-    font-size:10px;
+    font-size:11px;
     white-space:nowrap;
   }
   .qh-footer-credit{
@@ -171,24 +171,24 @@
     grid-row:1;
     min-width:0;
     justify-content:flex-end;
-    gap:6px;
-    padding-left:9px;
+    gap:7px;
+    padding-left:10px;
     border-left:1px solid rgba(135,153,190,.22);
   }
   .qh-footer-dev-mark{
-    flex:0 0 27px;
-    width:27px;
-    height:27px;
+    flex:0 0 30px;
+    width:30px;
+    height:30px;
     border-radius:8px;
     font-size:10px;
   }
   .qh-footer-credit-text{gap:3px}
   .qh-footer-credit-text span{
-    font-size:8px;
+    font-size:9px;
     letter-spacing:.65px;
   }
   .qh-footer-credit strong{
-    font-size:clamp(12px,3.5vw,14px);
+    font-size:clamp(13px,3.7vw,15px);
     letter-spacing:-.2px;
   }
 }
@@ -199,12 +199,12 @@
     gap:5px;
     padding-top:13px;
   }
-  .qh-footer-inner:before{font-size:15px}
-  .qh-footer-contact-title{font-size:8px;letter-spacing:.65px}
+  .qh-footer-inner:before{font-size:16px}
+  .qh-footer-contact-title{font-size:9px;letter-spacing:.6px}
   .qh-footer-contact-links{gap:4px}
-  .qh-footer-link{min-height:27px;padding:4px 6px;font-size:9px}
+  .qh-footer-link{min-height:29px;padding:5px 6px;font-size:10px}
   .qh-footer-credit{gap:5px;padding-left:6px}
-  .qh-footer-dev-mark{flex-basis:24px;width:24px;height:24px;font-size:9px}
-  .qh-footer-credit-text span{font-size:7px;letter-spacing:.4px}
-  .qh-footer-credit strong{font-size:12px}
+  .qh-footer-dev-mark{flex-basis:26px;width:26px;height:26px;font-size:10px}
+  .qh-footer-credit-text span{font-size:8px;letter-spacing:.4px}
+  .qh-footer-credit strong{font-size:13px}
 }
