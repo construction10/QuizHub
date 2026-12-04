@@ -1374,7 +1374,7 @@ async function studentTab(){
    try{
     const {data:files,error:listError}=await supabase.storage.from("quizhub-avatars").list(id,{limit:100});
     if(listError)throw new Error("Could not check the student's profile photo storage. No data was deleted. "+listError.message);
-    const avatarPaths=(files||[]).filter(file=>file.name&&!file.id).map(file=>id+"/"+file.name);
+    const avatarPaths=(files||[]).filter(file=>file.name&&file.metadata).map(file=>id+"/"+file.name);
     const {error:deleteError}=await supabase.rpc("delete_quizhub_student",{p_student_id:id});
     if(deleteError)throw deleteError;
     let storageWarning="";
