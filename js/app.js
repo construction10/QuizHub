@@ -1108,6 +1108,8 @@ async function advertisementsTab(){
  const c=$("#admin-content");if(!c)return;
  const {data:items,error}=await supabase.from("site_advertisements").select("*").order("created_at",{ascending:false});
  if(error)return msg(c,error.message,true);
+ const activeAnalyticsAd=(items||[]).find(item=>item.is_active);
+ const selectedAnalyticsAd=activeAnalyticsAd?.id||(items||[])[0]?.id||"";
  c.innerHTML=`<span class="eyebrow">PROMOTION MANAGEMENT</span><h2>QuizHub advertisements</h2>
  <p class="muted">Upload an image advertisement. Only one advertisement can be active at a time.</p>
  <form id="quizhub-ad-form" class="admin-form wide">
@@ -1124,7 +1126,7 @@ async function advertisementsTab(){
  <h2 class="subheading">Advertisement analytics</h2>
  <p class="muted">Views are recorded whenever an advertisement is opened by a signed-in student. Unique viewers count each student once in the selected period.</p>
  <div class="ad-analytics-toolbar">
-  <label>Advertisement<select id="ad-analytics-ad"><option value="">All advertisements</option>${(items||[]).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.title||"QuizHub advertisement")+'</option>').join("")}</select></label>
+  <label>Advertisement<select id="ad-analytics-ad">${(items||[]).map(item=>'<option value="'+esc(item.id)+'"'+(item.id===selectedAnalyticsAd?' selected':'')+'>'+esc(item.title||"QuizHub advertisement")+(item.is_active?' · Active':'')+'</option>').join("")}</select></label>
   <label>From<input id="ad-analytics-from" type="date"></label>
   <label>To<input id="ad-analytics-to" type="date"></label>
   <button type="button" class="btn ghost small" id="ad-analytics-refresh">↻ Refresh</button>
@@ -1159,12 +1161,13 @@ async function advertisementsTab(){
  async function loadAdAnalytics(){
   analyticsHost.innerHTML='<div class="empty">Loading advertisement analytics…</div>';
   try{
+   const selectedAdId=adFilter.value;
+   if(!selectedAdId){analyticsHost.innerHTML='<div class="empty">Select an advertisement to view its analytics. No advertisement is currently available.</div>';return;}
    const from=fromInput.value,to=toInput.value;if(!from||!to||from>to)throw Error("Please choose a valid date range.");
    const start=new Date(from+"T00:00:00").toISOString(),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
    const allRows=[];let offset=0;
    while(true){
-    let q=supabase.from("site_advertisement_views").select("advertisement_id,user_id,viewed_at").gte("viewed_at",start).lt("viewed_at",end.toISOString()).order("viewed_at",{ascending:true}).range(offset,offset+999);
-    if(adFilter.value)q=q.eq("advertisement_id",adFilter.value);
+    let q=supabase.from("site_advertisement_views").select("advertisement_id,user_id,viewed_at").eq("advertisement_id",selectedAdId).gte("viewed_at",start).lt("viewed_at",end.toISOString()).order("viewed_at",{ascending:true}).range(offset,offset+999);
     const {data,error}=await q;if(error)throw error;
     allRows.push(...(data||[]));
     if(!data||data.length<1000)break;
@@ -1218,6 +1221,7 @@ async function advertisementsTab(){
   button.disabled=true;
   try{
    const {error:deleteError}=await supabase.from("site_advertisements").delete().eq("id",button.dataset.adDelete);if(deleteError)throw deleteError;
+   // site_advertisement_views are removed automatically by the database foreign key (ON DELETE CASCADE).
    const {error:storageError}=await supabase.storage.from("quizhub-advertisements").remove([button.dataset.path]);if(storageError)console.warn("Advertisement image cleanup failed:",storageError.message);
    await advertisementsTab();toast("Advertisement deleted.");
   }catch(error){toast(error.message||"Could not delete advertisement.","error");button.disabled=false;}
