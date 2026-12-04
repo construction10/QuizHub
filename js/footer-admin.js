@@ -38,9 +38,9 @@ async function renderFooterSettings(){
       <p class="muted">Manage the compact footer shown at the bottom of the Student Dashboard. Changes appear on the website after saving.</p>
       <form id="qh-footer-settings-form">
         <div class="admin-form">
-          <label class="qh-footer-toggle"><input id="qh-footer-enabled" type="checkbox" ${s.enabled?"checked":""}> Enable footer</label>
-          <label class="qh-footer-toggle"><input id="qh-footer-contact-enabled" type="checkbox" ${s.show_contact?"checked":""}> Show Contact Us section</label>
-          <label class="qh-footer-toggle"><input id="qh-footer-developer-enabled" type="checkbox" ${s.show_developer?"checked":""}> Show Developer section</label>
+          <label class="qh-footer-toggle" style="display:flex;align-items:center;gap:9px"><input id="qh-footer-enabled" style="width:auto;margin:0" type="checkbox" ${s.enabled?"checked":""}> Enable footer</label>
+          <label class="qh-footer-toggle" style="display:flex;align-items:center;gap:9px"><input id="qh-footer-contact-enabled" style="width:auto;margin:0" type="checkbox" ${s.show_contact?"checked":""}> Show Contact Us section</label>
+          <label class="qh-footer-toggle" style="display:flex;align-items:center;gap:9px"><input id="qh-footer-developer-enabled" style="width:auto;margin:0" type="checkbox" ${s.show_developer?"checked":""}> Show Developer section</label>
         </div>
         <hr><span class="eyebrow">CONTACT DETAILS</span>
         <div class="admin-form">
