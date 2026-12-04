@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { initStudentNotifications } from "./notifications.js";
 
 const root=document.querySelector("#my-results-app");
 const showCompletionMessage=new URLSearchParams(location.search).get("completed")==="1";
@@ -188,6 +189,7 @@ async function openReview(id,button){
 async function init(){
  try{
   const user=await requireUser();if(!user)return;
+  initStudentNotifications(user).catch(error=>console.warn("Notifications could not be initialized:",error.message));
   root.innerHTML='<div class="results-loading glass"><span class="results-spinner"></span><strong>Loading your personal results…</strong></div>';
   const {data,error}=await supabase.from("quiz_attempts").select("id,quiz_id,score,total_marks,percentage,completed_at,quizzes(title,lessons(title,subjects(name)))").eq("user_id",user.id).order("completed_at",{ascending:false}).limit(200);
   if(error)throw error;
