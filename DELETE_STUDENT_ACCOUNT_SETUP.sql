@@ -42,6 +42,11 @@ begin
     raise exception 'Student account not found.';
   end if;
 
+  -- Remove optional feedback rows when that table exists in this installation.
+  if to_regclass('public.feedback') is not null then
+    execute 'delete from public.feedback where user_id = $1' using p_student_id;
+  end if;
+
   -- Deleting the auth account is the parent operation. Existing foreign keys
   -- cascade its student-owned rows across the QuizHub database.
   delete from auth.users where id = p_student_id;
