@@ -636,7 +636,19 @@ async function initStudent(){
     const lessonHtml=(ll||[]).map(l=>{const cards=(quizzesByLesson[l.id]||[]).map(q=>{const completed=completedQuizIds.has(q.id);return `<article class="student-quiz-card"><div class="student-quiz-info"><strong><span class="qh-quiz-icon" aria-hidden="true">🎯</span>${esc(q.title)}</strong><span>${q.duration_minutes} minutes</span>${completed?'<span class="student-quiz-completed">✓ Completed</span>':""}</div><a class="btn primary small" href="quiz.html?id=${q.id}">Start quiz</a></article>`;}).join("");return `<section class="subject-lesson"><h4><span class="qh-lesson-icon" aria-hidden="true">📖</span>${esc(l.title)}</h4>${cards?'<div class="student-quiz-grid">'+cards+'</div>':'<p class="muted no-quiz">No published quizzes in this lesson yet.</p>'}</section>`;}).join("");
    $("#learning-tree").innerHTML=`<div class="subject-detail-view"><button type="button" class="btn ghost subject-back" data-subject-back>← All subjects</button><header class="subject-detail-heading"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(subject.name)}</h3><p>Choose a quiz to start learning.</p></header>${lessonHtml||'<div class="empty">No published lessons in this subject yet.</div>'}</div>`;
   }else{
-   $("#learning-tree").innerHTML=chosen.map(s=>`<button type="button" class="glass subject-card subject-select-card" data-open-subject="${esc(s.id)}"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>${esc(s.name)}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>`).join("");
+   const subjectIds=chosen.map(s=>s.id);
+   const {data:publishedLessons,error:publishedLessonsError}=await supabase.from("lessons").select("id,subject_id").in("subject_id",subjectIds).eq("is_published",true);
+   if(publishedLessonsError)throw publishedLessonsError;
+   const lessonSubjectMap=new Map((publishedLessons||[]).map(l=>[l.id,l.subject_id]));
+   const lessonIds=(publishedLessons||[]).map(l=>l.id);
+   const recentSubjectIds=new Set();
+   if(lessonIds.length){
+    const recentCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();
+    const {data:recentQuizzes,error:recentQuizError}=await supabase.from("quizzes").select("lesson_id,created_at").in("lesson_id",lessonIds).eq("is_published",true).gte("created_at",recentCutoff);
+    if(recentQuizError)throw recentQuizError;
+    (recentQuizzes||[]).forEach(q=>{const subjectId=lessonSubjectMap.get(q.lesson_id);if(subjectId)recentSubjectIds.add(subjectId);});
+   }
+   $("#learning-tree").innerHTML=chosen.map(s=>`<button type="button" class="glass subject-card subject-select-card" data-open-subject="${esc(s.id)}"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>${esc(s.name)}${recentSubjectIds.has(s.id)?'<span class="subject-new-badge" aria-label="New quizzes available">NEW</span>':""}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>`).join("");
   }
  }
  $("#learning-tree").addEventListener("click",async e=>{const back=e.target.closest("[data-subject-back]"),open=e.target.closest("[data-open-subject]");if(back){activeSubjectViewId="";await loadTree();return;}if(open){activeSubjectViewId=open.dataset.openSubject;await loadTree();}});
