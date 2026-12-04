@@ -959,3 +959,42 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
  html[data-theme="dark"] .qh-notification-item{background:#171e31;border-color:#303b58}
  html[data-theme="dark"] .qh-notification-item:hover{background:#222c45}
  html[data-theme="dark"] .notification-bell{background:#222c45;border-color:#394666;color:#aab8ff}
+
+
+/* Mobile-first quiz layout: keep all answer choices together and prevent clipping. */
+.quiz-wrap{padding-top:12px!important}
+.quiz-heading-modern{padding:18px 22px;margin-bottom:12px}
+.quiz-progress-shell{margin-bottom:12px}
+.quiz-question-active{padding:22px 26px}
+.quiz-question-active h2{margin:17px 0 19px}
+.quiz-answer-list{gap:9px}
+.quiz-answer-option{min-height:56px;padding:11px 14px}
+.submit-quiz{margin-top:12px}
+@media(max-width:760px){
+ .quiz-wrap{width:100%;max-width:100%;padding:10px 12px 28px!important}
+ .quiz-heading-modern{padding:13px 15px;gap:9px;margin-bottom:10px;border-radius:15px}
+ .quiz-heading-modern h1{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+ .quiz-heading-modern p{font-size:12px;margin-top:4px}
+ .quiz-heading-modern .timer{padding:7px 10px;font-size:13px}
+ .quiz-progress-shell{padding:11px 14px;margin-bottom:10px;border-radius:13px}
+ .quiz-progress-top{font-size:10px}
+ .quiz-progress-track{height:6px;margin-top:8px}
+ .quiz-one-form{width:100%;max-width:100%}
+ .quiz-question-active{padding:15px 13px;border-radius:15px}
+ .quiz-question-active h2{font-size:17px;line-height:1.4;margin:13px 0 15px;overflow-wrap:anywhere}
+ .quiz-question-active .question-meta{font-size:9px;letter-spacing:.06em;gap:8px}
+ .quiz-answer-list{gap:8px}
+ .quiz-answer-option{min-height:48px;padding:9px 10px;gap:9px;border-radius:11px;font-size:14px;overflow-wrap:anywhere}
+ .quiz-answer-option .answer-letter{flex-basis:29px;width:29px;height:29px;border-radius:8px;font-size:12px}
+ .quiz-answer-option .answer-copy{min-width:0;line-height:1.35;overflow-wrap:anywhere}
+ .submit-quiz{min-height:48px;margin-top:10px;padding:12px;font-size:14px}
+ .quiz-feedback{gap:9px;margin:10px 0 3px;padding:12px;border-radius:12px;font-size:13px}
+ .quiz-feedback strong{font-size:14px}
+ .quiz-feedback p{line-height:1.4}
+}
+@media(max-width:380px){
+ .quiz-wrap{padding-left:9px!important;padding-right:9px!important}
+ .quiz-question-active{padding:13px 10px}
+ .quiz-question-active h2{font-size:16px}
+ .quiz-answer-option{font-size:13px;padding:8px}
+}
