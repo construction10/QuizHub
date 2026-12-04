@@ -139,7 +139,8 @@ async function initStudentNotifications(user){
  const channel=supabase.channel("quizhub-notifications-"+user.id)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"notification_recipients",filter:"user_id=eq."+user.id},payload=>{
    if(payload.new?.user_id===user.id)load().catch(e=>console.warn("Notification refresh failed:",e.message));
-  }).subscribe();
+  })
+  .on("postgres_changes",{event:"DELETE",schema:"public",table:"notification_recipients"},()=>load().catch(e=>console.warn("Notification refresh failed:",e.message))).subscribe();
  window.addEventListener("beforeunload",()=>{supabase.removeChannel(channel);},{once:true});
 }
 
