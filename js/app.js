@@ -740,6 +740,7 @@ async function initQuiz(){
  try{
   const user=await userOrLogin();if(!user)return;
   const id=new URLSearchParams(location.search).get("id");if(!id)throw Error("No quiz selected.");
+  startStudentPresence(user);
   // Reuse this key after a refresh/network retry until the server confirms the save.
   const pendingAttemptStorageKey="quizhub_pending_attempt_"+user.id+"_"+id;
   let attemptKey=null;
