@@ -263,12 +263,15 @@ async function initStudent(){
   </div>
   <div class="rewards-progress-area"><div class="rewards-progress-label"><strong id="rewards-next-level">Next: Learner</strong><span id="rewards-progress-text">0 / 100 XP</span></div><div class="rewards-progress-track"><span id="rewards-progress-fill"></span></div></div>
   <div class="rewards-activity"><strong>Recent XP activity</strong><div id="rewards-activity-list"><span class="muted">Loading rewards…</span></div></div>
+  <div class="rewards-badge-action"><span>Track your achievements and unlocked rewards.</span><button class="btn ghost small" id="open-badge-gallery" type="button">🏅 Badge Gallery <span aria-hidden="true">↗</span></button></div>
  </section>
- <section class="glass badge-gallery-preview" id="badge-gallery" aria-label="QuizHub badge gallery">
-  <div class="badge-gallery-heading"><div><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2><span aria-hidden="true">🏅</span> Badge Gallery</h2><p>Unlock badges as you reach learning milestones.</p></div><span class="badge-gallery-count" id="badge-gallery-count">0 / 6 earned</span></div>
-  <div class="badge-gallery-grid" id="badge-gallery-grid"><div class="empty">Loading your badges…</div></div>
-  <p class="badge-gallery-note" id="badge-gallery-note">Complete quizzes to start unlocking badges.</p>
- </section>
+ <div class="badge-gallery-modal-backdrop" id="badge-gallery-modal" aria-hidden="true">
+  <section class="badge-gallery-modal" role="dialog" aria-modal="true" aria-labelledby="badge-gallery-title">
+   <header class="badge-gallery-modal-head"><div><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2 id="badge-gallery-title">🏅 Badge Gallery</h2><p>Unlock badges as you reach learning milestones.</p></div><span class="badge-gallery-count" id="badge-gallery-count">0 / 6 earned</span><button class="badge-gallery-modal-close" type="button" aria-label="Close Badge Gallery">×</button></header>
+   <div class="badge-gallery-grid" id="badge-gallery-grid"><div class="empty">Loading your badges…</div></div>
+   <p class="badge-gallery-note" id="badge-gallery-note">Complete quizzes to start unlocking badges.</p>
+  </section>
+ </div>
  <section class="glass analytics-intro" id="analytics"><div class="section-title"><div><span class="eyebrow">QUIZHUB INSIGHTS</span><h2><span class="qh-inline-icon" aria-hidden="true">📊</span> Analytics & Leaderboard</h2><p class="muted">Your performance, platform activity and top student rankings.</p></div><button class="btn ghost small" id="refresh-analytics" type="button">↻ Refresh</button></div><div id="analytics-content"><div class="empty">Loading analytics…</div></div></section>
  <section class="glass profile-panel" id="education">
   <div class="section-title"><div><span class="eyebrow">LEARNING PROFILE</span><h2><span class="qh-inline-icon" aria-hidden="true">🎓</span> Education settings</h2><p class="muted">Choose your category, grade and (for A/L) subject stream.</p></div></div>
@@ -357,6 +360,16 @@ async function initStudent(){
    }
   }
   loadRewards();
+  const badgeModal=$("#badge-gallery-modal");
+  if(badgeModal){
+   document.body.appendChild(badgeModal);
+   const openBadges=()=>{badgeModal.classList.add("is-open");badgeModal.setAttribute("aria-hidden","false");document.body.classList.add("badge-gallery-modal-open");badgeModal.querySelector(".badge-gallery-modal-close")?.focus();};
+   const closeBadges=()=>{badgeModal.classList.remove("is-open");badgeModal.setAttribute("aria-hidden","true");document.body.classList.remove("badge-gallery-modal-open");$("#open-badge-gallery")?.focus();};
+   $("#open-badge-gallery")?.addEventListener("click",openBadges);
+   badgeModal.querySelector(".badge-gallery-modal-close")?.addEventListener("click",closeBadges);
+   badgeModal.addEventListener("click",e=>{if(e.target===badgeModal)closeBadges();});
+   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&badgeModal.classList.contains("is-open"))closeBadges();});
+  }
   root.addEventListener("click",e=>{if(e.target.closest("[data-open-mobile-leaderboard]")){$("#student-dashboard-content").classList.add("hidden");$("#mobile-leaderboard-view").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}if(e.target.closest("[data-close-mobile-leaderboard]")){$("#mobile-leaderboard-view").classList.add("hidden");$("#student-dashboard-content").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}});
  $("#profile-form").onsubmit=async e=>{e.preventDefault();try{const fullName=$("#p-name").value.trim();if(!fullName)throw Error("Please enter your name.");const {error}=await supabase.from("profiles").upsert({id:user.id,full_name:fullName,updated_at:new Date().toISOString()});if(error)throw error;p={...p,full_name:fullName};$("#profile-display-name").textContent=fullName;$(".welcome h1").textContent="Welcome, "+fullName+" 👋";msg($("#profile-message"),"Profile saved.");}catch(x){msg($("#profile-message"),x.message,true)}};
 
