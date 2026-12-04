@@ -711,7 +711,16 @@ async function initQuiz(){
    $("#quiz-progress-label").textContent=`QUESTION ${current+1} OF ${questions.length}`;
    $("#quiz-progress-percent").textContent=`${pct}%`;
    $("#quiz-progress-bar").style.width=`${pct}%`;
-   questionHost.innerHTML=`<article class="glass question-card quiz-question-active"><div class="question-meta"><span>QUESTION ${String(current+1).padStart(2,"0")} / ${String(questions.length).padStart(2,"0")}</span><span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2><div class="quiz-answer-list">${questionOpts.map((o,i)=>`<label class="answer-option quiz-answer-option"><input type="radio" name="answer" value="${o.id}"><span class="answer-letter">${String.fromCharCode(65+i)}</span><span class="answer-copy">${esc(o.option_text)}</span></label>`).join("")}</div></article>`;
+   const questionMarkup=`<article class="glass question-card quiz-question-active"><div class="question-meta"><span>QUESTION ${String(current+1).padStart(2,"0")} / ${String(questions.length).padStart(2,"0")}</span><span>${x.marks} mark(s)</span></div><h2>${esc(x.question_text)}</h2><div class="quiz-answer-list">${questionOpts.map((o,i)=>`<label class="answer-option quiz-answer-option"><input type="radio" name="answer" value="${o.id}"><span class="answer-letter">${String.fromCharCode(65+i)}</span><span class="answer-copy">${esc(o.option_text)}</span></label>`).join("")}</div></article>`;
+   if(questionHost.firstElementChild){
+    questionHost.classList.add("question-transition-out");
+    setTimeout(()=>{
+     questionHost.innerHTML=questionMarkup;
+     questionHost.classList.remove("question-transition-out");
+     questionHost.classList.add("question-transition-in");
+     requestAnimationFrame(()=>requestAnimationFrame(()=>questionHost.classList.remove("question-transition-in")));
+    },140);
+   }else questionHost.innerHTML=questionMarkup;
    submit.disabled=false;submit.innerHTML='Submit Answer <span aria-hidden="true">→</span>';
   }
   async function finishQuiz(){
