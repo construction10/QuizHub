@@ -16,8 +16,8 @@
   padding:25px 18px;
   border:1px solid rgba(120,143,190,.24);
   border-radius:16px;
-  background:linear-gradient(110deg,rgba(224,233,250,.78),rgba(235,241,252,.66) 52%,rgba(220,231,249,.76));
-  box-shadow:0 8px 24px rgba(54,78,125,.09),0 0 18px rgba(111,145,220,.09),inset 0 1px 0 rgba(255,255,255,.72);
+  background:linear-gradient(112deg,rgba(190,205,232,.96),rgba(211,222,243,.94) 48%,rgba(185,202,232,.97));
+  box-shadow:0 10px 28px rgba(42,61,101,.16),0 0 24px rgba(111,145,220,.18),inset 0 1px 0 rgba(255,255,255,.82);
 }
 .qh-footer-inner:before{
   content:"QuizHub";
@@ -29,7 +29,7 @@
 }
 .qh-footer-inner:after{content:none}
 .qh-footer-inner{transition:box-shadow .2s ease,border-color .2s ease}
-@media(hover:hover){.qh-footer-inner:hover{border-color:rgba(112,139,199,.32);box-shadow:0 10px 28px rgba(54,78,125,.11),0 0 22px rgba(111,145,220,.12),inset 0 1px 0 rgba(255,255,255,.78)}}
+@media(hover:hover){.qh-footer-inner:hover{border-color:rgba(92,119,180,.48);box-shadow:0 12px 32px rgba(42,61,101,.2),0 0 28px rgba(111,145,220,.22),inset 0 1px 0 rgba(255,255,255,.88)}}
 .qh-footer-contact{
   display:flex;
   flex-direction:column;
