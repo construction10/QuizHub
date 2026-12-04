@@ -1,0 +1,170 @@
+/* QuizHub Admin Panel — visual-only interface refresh.
+   Existing tabs, IDs, forms, data attributes, event handlers and application logic are untouched. */
+#admin-app{max-width:1320px;padding-top:28px}
+#admin-app>.welcome{
+ position:relative;overflow:hidden;min-height:156px;padding:30px 34px;margin-bottom:22px;
+ border:1px solid rgba(255,255,255,.82);
+ background:linear-gradient(118deg,rgba(255,255,255,.94),rgba(242,245,255,.86) 58%,rgba(245,240,255,.9));
+ box-shadow:0 16px 42px rgba(56,73,130,.08);
+}
+#admin-app>.welcome:after{
+ content:"";position:absolute;width:230px;height:230px;right:7%;top:-145px;border-radius:50%;
+ border:1px solid rgba(103,116,226,.16);box-shadow:0 0 0 22px rgba(103,116,226,.035),0 0 0 46px rgba(103,116,226,.025);
+ pointer-events:none;
+}
+#admin-app>.welcome>div,#admin-app>.welcome>.chip{position:relative;z-index:1}
+#admin-app>.welcome h1{font-size:clamp(27px,3vw,34px);letter-spacing:-1.1px}
+#admin-app>.welcome p{max-width:620px;margin-top:7px;font-size:14px}
+#admin-app>.welcome .chip{padding:10px 15px;border:1px solid rgba(91,108,220,.12);background:#eef0ff;color:#5365cb}
+#admin-app .admin-layout{grid-template-columns:238px minmax(0,1fr);gap:20px;align-items:start}
+#admin-app .admin-nav{
+ position:sticky;top:104px;padding:12px;gap:5px;border:1px solid rgba(255,255,255,.86);
+ background:rgba(255,255,255,.76);box-shadow:0 12px 32px rgba(53,69,125,.07);
+ border-radius:19px;
+}
+#admin-app .admin-nav:before{
+ content:"WORKSPACE";display:block;padding:10px 12px 13px;color:#9aa5bc;font-size:10px;font-weight:800;letter-spacing:1.5px;
+}
+#admin-app .admin-nav button{
+ position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:47px;
+ padding:11px 13px;border:1px solid transparent;border-radius:12px;text-align:left;
+ color:#66748f;font-size:13px;font-weight:700;letter-spacing:.05px;
+ transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+#admin-app .admin-nav button:before{
+ content:"";width:7px;height:7px;flex:0 0 7px;border-radius:3px;background:#b5bfd3;
+ transition:background .2s ease,transform .2s ease;
+}
+#admin-app .admin-nav button:hover{background:#f3f5ff;color:#465bd0;transform:translateX(2px)}
+#admin-app .admin-nav button.active{
+ color:#4f61d0;background:linear-gradient(110deg,#edf0ff,#f4f1ff);
+ border-color:rgba(104,119,226,.13);box-shadow:0 4px 12px rgba(80,96,190,.07);
+}
+#admin-app .admin-nav button.active:before{background:#6879e8;transform:scale(1.25);box-shadow:0 0 0 4px rgba(104,121,232,.12)}
+#admin-app .admin-content{
+ min-height:540px;padding:30px 32px;border:1px solid rgba(255,255,255,.9);
+ border-radius:20px;background:rgba(255,255,255,.82);
+ box-shadow:0 14px 38px rgba(53,69,125,.07);
+}
+#admin-app .admin-content>.eyebrow{margin:0 0 8px;color:#6878dc;font-size:10px;letter-spacing:1.45px}
+#admin-app .admin-content h2{font-size:22px;line-height:1.3;letter-spacing:-.55px;color:#243252}
+#admin-app .admin-content h2.subheading{margin-top:32px!important;padding-top:25px;border-top:1px solid #e9edf6}
+#admin-app .admin-content p{font-size:13px;line-height:1.65}
+#admin-app .admin-content hr{margin:30px 0;border:0;border-top:1px solid #e9edf6}
+#admin-app .admin-content .eyebrow+ h2{margin-top:0}
+#admin-app .admin-content label{color:#4c5b78;font-size:12px;font-weight:700;margin:0;min-width:0}
+#admin-app .admin-content input,
+#admin-app .admin-content select,
+#admin-app .admin-content textarea{
+ min-height:46px;margin-top:8px;padding:12px 14px;border:1px solid #dfe5f1;border-radius:11px;
+ background:#fbfcff;color:#263451;font-size:13px;box-shadow:0 2px 5px rgba(45,61,110,.025);
+ transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+#admin-app .admin-content textarea{min-height:100px;resize:vertical}
+#admin-app .admin-content input:focus,
+#admin-app .admin-content select:focus,
+#admin-app .admin-content textarea:focus{border-color:#8290ed;box-shadow:0 0 0 4px rgba(83,105,232,.10);background:#fff;outline:0}
+#admin-app .admin-content .admin-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px;align-items:end;margin:20px 0 16px;padding:18px;border:1px solid #e8ecf6;border-radius:15px;background:#f9faff}
+#admin-app .admin-content .admin-form>button{min-height:46px;white-space:nowrap}
+#admin-app .admin-content .admin-form.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+#admin-app .admin-content .admin-form.wide>button{grid-column:1/-1;justify-self:start;min-width:190px}
+#admin-app .admin-content .btn{min-height:40px;border-radius:10px;font-size:12px;font-weight:800;letter-spacing:.1px}
+#admin-app .admin-content .btn.primary{background:linear-gradient(115deg,#5369e8,#8171e5);box-shadow:0 7px 16px rgba(83,105,232,.18)}
+#admin-app .admin-content .btn.ghost{background:#fff;border:1px solid #e0e6f2;color:#53627e}
+#admin-app .admin-content .manage-list{display:grid;gap:8px;margin:13px 0 20px}
+#admin-app .admin-content .manage-item,
+#admin-app .admin-content .quiz-admin-item{
+ min-width:0;padding:13px 15px;border:1px solid #e9edf5;border-radius:12px;
+ background:#fff;gap:12px;transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+#admin-app .admin-content .manage-item:hover,
+#admin-app .admin-content .quiz-admin-item:hover{border-color:#d7def8;box-shadow:0 7px 18px rgba(54,70,130,.055);transform:translateY(-1px)}
+#admin-app .admin-content .manage-item>span{min-width:0;color:#344360;font-weight:650;overflow-wrap:anywhere}
+#admin-app .admin-content .manage-item small{display:inline-block;color:#8995aa;font-size:11px}
+#admin-app .admin-content .text-btn{padding:7px 9px;border-radius:8px;font-size:11px}
+#admin-app .admin-content .text-btn:hover{background:#f0f2ff;text-decoration:none}
+#admin-app .admin-content .quiz-admin-item{align-items:center;padding:16px}
+#admin-app .admin-content .quiz-admin-item>div{min-width:180px}
+#admin-app .admin-content .quiz-admin-item b{display:block;color:#2d3b59;font-size:13px;line-height:1.45}
+#admin-app .admin-content .quiz-admin-item small{display:block;margin-top:5px;color:#8490a7;font-size:11px;line-height:1.5}
+#admin-app .admin-content .empty{padding:22px;background:#fafbff;border-color:#dce3f2;color:#7a879f;font-size:13px}
+#admin-app .admin-content .table-wrap{border:1px solid #e7ebf4;border-radius:13px;box-shadow:0 3px 12px rgba(40,55,100,.025)}
+#admin-app .admin-content table{min-width:560px}
+#admin-app .admin-content th{padding:13px 15px;background:#f5f7fc;color:#75819a;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+#admin-app .admin-content td{padding:13px 15px;color:#465571;font-size:12px}
+#admin-app .admin-content .notice{border-radius:12px}
+#admin-app .admin-content .hidden{display:none!important}
+#admin-app .admin-content :is(button,a){-webkit-tap-highlight-color:transparent}
+#admin-app .admin-content :is(button,input,select,textarea,a):focus-visible{outline:3px solid rgba(83,105,232,.25);outline-offset:2px}
+@media(max-width:900px){
+ #admin-app .admin-layout{grid-template-columns:1fr;gap:13px}
+ #admin-app .admin-nav{position:static;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:9px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ #admin-app .admin-nav:before{display:none}
+ #admin-app .admin-nav button{width:auto;min-width:max-content;min-height:42px;padding:10px 13px}
+ #admin-app .admin-nav button:hover{transform:translateY(-1px)}
+ #admin-app .admin-content{min-height:420px}
+}
+@media(max-width:600px){
+ #admin-app{padding:16px 11px 40px}
+ #admin-app>.welcome{min-height:0;padding:21px 19px;border-radius:17px;gap:13px}
+ #admin-app>.welcome h1{font-size:25px}
+ #admin-app>.welcome p{font-size:12px}
+ #admin-app>.welcome .chip{font-size:10px}
+ #admin-app .admin-nav{border-radius:14px}
+ #admin-app .admin-nav button{font-size:11px;padding:9px 11px}
+ #admin-app .admin-content{padding:20px 15px;border-radius:17px}
+ #admin-app .admin-content h2{font-size:19px}
+ #admin-app .admin-content .admin-form,
+ #admin-app .admin-content .admin-form.wide{grid-template-columns:minmax(0,1fr);padding:14px;gap:12px}
+ #admin-app .admin-content .admin-form.wide>button{grid-column:auto;width:100%;justify-self:stretch}
+ #admin-app .admin-content .admin-form>button{width:100%}
+ #admin-app .admin-content .manage-item{align-items:flex-start;flex-wrap:wrap;padding:12px}
+ #admin-app .admin-content .manage-item>span{flex:1 1 100%}
+ #admin-app .admin-content .quiz-admin-item{align-items:flex-start;flex-wrap:wrap;padding:14px}
+ #admin-app .admin-content .quiz-admin-item>div{flex:1 1 100%;min-width:0}
+ #admin-app .admin-content .quiz-admin-item .btn{flex:1 1 auto}
+ #admin-app .admin-content .quiz-admin-item .text-btn{min-height:38px;padding:8px 10px}
+ #admin-app .admin-content hr{margin:24px 0}
+}
+@media(prefers-reduced-motion:reduce){
+ #admin-app .admin-nav button,
+ #admin-app .admin-content .manage-item,
+ #admin-app .admin-content .quiz-admin-item{transition:none!important}
+ #admin-app .admin-content .manage-item:hover,
+ #admin-app .admin-content .quiz-admin-item:hover{transform:none!important}
+}
+
+/* Dark theme counterpart for the admin-only refresh. */
+html[data-theme="dark"] #admin-app>.welcome{
+ background:linear-gradient(118deg,#1b2638,#202b43 58%,#28243e)!important;border-color:#34435d!important;
+}
+html[data-theme="dark"] #admin-app>.welcome .chip{background:#29365a!important;color:#c7d0ff!important;border-color:#3b4b72!important}
+html[data-theme="dark"] #admin-app .admin-nav{background:#1b2638!important;border-color:#334158!important}
+html[data-theme="dark"] #admin-app .admin-nav:before{color:#8190aa!important}
+html[data-theme="dark"] #admin-app .admin-nav button{color:#b2bfd5!important}
+html[data-theme="dark"] #admin-app .admin-nav button:hover{background:#24334d!important;color:#dce5ff!important}
+html[data-theme="dark"] #admin-app .admin-nav button.active{background:#29365a!important;color:#d6ddff!important;border-color:#40517a!important;box-shadow:none!important}
+html[data-theme="dark"] #admin-app .admin-nav button:before{background:#657492!important}
+html[data-theme="dark"] #admin-app .admin-nav button.active:before{background:#9baaff!important}
+html[data-theme="dark"] #admin-app .admin-content{background:#1b2638!important;border-color:#334158!important}
+html[data-theme="dark"] #admin-app .admin-content h2{color:#eef2ff!important}
+html[data-theme="dark"] #admin-app .admin-content>.eyebrow{color:#aab7ff!important}
+html[data-theme="dark"] #admin-app .admin-content hr,
+html[data-theme="dark"] #admin-app .admin-content h2.subheading{border-color:#334158!important}
+html[data-theme="dark"] #admin-app .admin-content label{color:#c3cee2!important}
+html[data-theme="dark"] #admin-app .admin-content .admin-form{background:#202d42!important;border-color:#35445d!important}
+html[data-theme="dark"] #admin-app .admin-content :is(input,select,textarea){background:#111b2b!important;color:#edf2ff!important;border-color:#3a4962!important}
+html[data-theme="dark"] #admin-app .admin-content :is(input,select,textarea):focus{background:#152238!important;border-color:#7588ee!important}
+html[data-theme="dark"] #admin-app .admin-content .manage-item,
+html[data-theme="dark"] #admin-app .admin-content .quiz-admin-item{background:#202d42!important;border-color:#35445d!important}
+html[data-theme="dark"] #admin-app .admin-content .manage-item>span,
+html[data-theme="dark"] #admin-app .admin-content .quiz-admin-item b{color:#e1e9f8!important}
+html[data-theme="dark"] #admin-app .admin-content .manage-item small,
+html[data-theme="dark"] #admin-app .admin-content .quiz-admin-item small{color:#aab7cc!important}
+html[data-theme="dark"] #admin-app .admin-content .text-btn{color:#aebaff!important}
+html[data-theme="dark"] #admin-app .admin-content .text-btn:hover{background:#29365a!important}
+html[data-theme="dark"] #admin-app .admin-content .btn.ghost{background:#26344a!important;color:#d5def0!important;border-color:#3a4962!important}
+html[data-theme="dark"] #admin-app .admin-content .empty{background:#202d42!important;border-color:#40516e!important;color:#aab7cc!important}
+html[data-theme="dark"] #admin-app .admin-content th{background:#26344a!important;color:#b7c3d8!important}
+html[data-theme="dark"] #admin-app .admin-content td{color:#d7e0f0!important}
+html[data-theme="dark"] #admin-app .admin-content .table-wrap{border-color:#35445d!important}
