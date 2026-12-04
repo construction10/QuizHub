@@ -738,7 +738,7 @@ async function initAdmin(){
  root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
  <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="feedback">Feedback</button><button data-tab="notifications">Notifications</button><button data-tab="popups">Popup messages</button><button data-tab="ads">Advertisements</button></aside>
  <section class="glass admin-content" id="admin-content"></section></div>`;
- $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="feedback")feedbackTab();if(b.dataset.tab==="notifications")notificationsTab();if(b.dataset.tab==="popups")sitePopupsTab();if(b.dataset.tab==="ads")advertisementsTab();});
+ $("[data-tab]").forEach(b=>b.onclick=()=>{ $("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab!=="students"&&window.quizHubStudentAdminRefresh){clearInterval(window.quizHubStudentAdminRefresh);window.quizHubStudentAdminRefresh=null;}if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="feedback")feedbackTab();if(b.dataset.tab==="notifications")notificationsTab();if(b.dataset.tab==="popups")sitePopupsTab();if(b.dataset.tab==="ads")advertisementsTab();});
  await structureTab();
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
@@ -1325,7 +1325,7 @@ async function studentTab(){
   if(showLoading)c.querySelectorAll("#refresh-student-management").forEach(b=>{b.disabled=true;b.textContent="Refreshing…";});
   const {data,error}=await supabase.rpc("get_quizhub_admin_student_overview");
   if(error){if(!overview)c.innerHTML='<div class="notice error">Could not load Student Management. Run STUDENT_MANAGEMENT_SETUP.sql in Supabase SQL Editor first. '+esc(error.message)+'</div>';else toast(error.message,"error");return;}
-  overview=data||{};render();
+  overview=data||{};if(!document.querySelector('[data-tab="students"].active'))return;render();
  }
  await loadOverview();
  window.quizHubStudentAdminRefresh=setInterval(()=>loadOverview(),25000);
