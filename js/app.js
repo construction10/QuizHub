@@ -47,6 +47,71 @@ async function showActiveSitePopup(user){
  }catch(error){console.warn("QuizHub popup could not be loaded:",error.message);}
 }
 
+
+async function initStudentNotifications(user){
+ const bell=$("#notification-bell");if(!bell)return;
+ const host=bell.parentElement;
+ const panel=document.createElement("section");
+ panel.className="qh-notification-panel";
+ panel.id="qh-notification-panel";
+ panel.hidden=true;
+ panel.setAttribute("aria-label","Notifications");
+ panel.innerHTML='<header class="qh-notification-head"><div><strong>Notifications</strong><small id="qh-notification-summary">Your latest updates</small></div><button type="button" class="text-btn" id="qh-notification-mark-all">Mark all read</button></header><div class="qh-notification-list" id="qh-notification-list"><div class="empty">Loading notifications…</div></div>';
+ host.append(panel);
+ bell.setAttribute("aria-controls",panel.id);
+ const count=$("#notification-count");
+ let rows=[];
+ const render=()=>{
+  const unread=rows.filter(x=>!x.read_at).length;
+  count.textContent=unread>99?"99+":String(unread);
+  count.classList.toggle("hidden",unread===0);
+  $("#qh-notification-summary").textContent=unread?unread+" unread":"You're all caught up";
+  const list=$("#qh-notification-list");
+  list.innerHTML=rows.length?rows.map(row=>{
+   const n=row.notification||{};
+   return '<button type="button" class="qh-notification-item '+(row.read_at?"is-read":"is-unread")+'" data-notification-id="'+esc(row.id)+'"><span class="qh-notification-dot"></span><span class="qh-notification-copy"><strong>'+esc(n.title||"QuizHub notification")+'</strong><span>'+esc(n.message||"")+'</span><small>'+esc(n.created_at?new Date(n.created_at).toLocaleString():"")+'</small></span></button>';
+  }).join(""):'<div class="empty">No notifications yet.</div>';
+ };
+ const load=async()=>{
+  const {data,error}=await supabase.from("notification_recipients")
+   .select("id,read_at,created_at,notification:notifications(id,title,message,created_at)")
+   .eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);
+  if(error)throw error;
+  rows=data||[];render();
+ };
+ const toggle=()=>{
+  const opening=panel.hidden;
+  panel.hidden=!opening;
+  bell.setAttribute("aria-expanded",String(opening));
+  if(opening)load().catch(e=>toast(e.message||"Could not load notifications.","error"));
+ };
+ bell.addEventListener("click",toggle);
+ document.addEventListener("click",e=>{
+  if(!host.contains(e.target)&&!panel.contains(e.target)){panel.hidden=true;bell.setAttribute("aria-expanded","false");}
+ });
+ $("#qh-notification-list").addEventListener("click",async e=>{
+  const item=e.target.closest("[data-notification-id]");if(!item)return;
+  const row=rows.find(x=>x.id===item.dataset.notificationId);if(!row)return;
+  if(!row.read_at){
+   const {error}=await supabase.from("notification_recipients").update({read_at:new Date().toISOString()}).eq("id",row.id).eq("user_id",user.id);
+   if(error)return toast(error.message||"Could not update notification.","error");
+   row.read_at=new Date().toISOString();render();
+  }
+ });
+ $("#qh-notification-mark-all").addEventListener("click",async()=>{
+  const ids=rows.filter(x=>!x.read_at).map(x=>x.id);if(!ids.length)return;
+  const {error}=await supabase.from("notification_recipients").update({read_at:new Date().toISOString()}).in("id",ids).eq("user_id",user.id);
+  if(error)return toast(error.message||"Could not mark notifications as read.","error");
+  const now=new Date().toISOString();rows.forEach(x=>{if(!x.read_at)x.read_at=now;});render();
+ });
+ await load().catch(e=>{console.warn("Notifications could not be loaded:",e.message);$("#qh-notification-list").innerHTML='<div class="empty">Notifications are not ready yet. Please contact the administrator.</div>';});
+ const channel=supabase.channel("quizhub-notifications-"+user.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notification_recipients",filter:"user_id=eq."+user.id},payload=>{
+   if(payload.new?.user_id===user.id)load().catch(e=>console.warn("Notification refresh failed:",e.message));
+  }).subscribe();
+ window.addEventListener("beforeunload",()=>{supabase.removeChannel(channel);},{once:true});
+}
+
 async function showActiveAdvertisement(user){
  let overlay=null,timer=null,waitTimer=null,firstCloseResolve,firstCloseDone=false;
  const firstClose=new Promise(resolve=>{firstCloseResolve=resolve;});
@@ -377,6 +442,7 @@ async function initStudent(){
  // Keep the dialog outside the dashboard layout so parent overflow/stacking styles cannot clip it.
  document.body.appendChild(modal);
  showActiveAdvertisement(user).finally(()=>showActiveSitePopup(user));
+ initStudentNotifications(user).catch(error=>console.warn("QuizHub notifications could not start:",error.message));
  const avatarMarkup=()=>p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="Profile avatar">':'<span aria-hidden="true">'+esc((p.full_name||user.email||"S").trim().charAt(0).toUpperCase())+'</span>';
  const paintAvatar=()=>{const mark=avatarMarkup();$("#profile-avatar-preview").innerHTML=mark;avatarButton.innerHTML=mark;};
  paintAvatar();
@@ -670,9 +736,9 @@ async function initQuiz(){
 async function initAdmin(){
  const root=$("#admin-app");if(!root)return;try{const user=await userOrLogin();if(!user)return;const {data:role,error:re}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(re)throw re;if(role?.role!=="admin"){root.innerHTML='<section class="glass notice error"><h2>Admin access required</h2><p>This account has not been assigned the administrator role.</p><a href="student-dashboard.html">Return to student dashboard</a></section>';return;}
  root.innerHTML=`<section class="glass welcome"><div><span class="eyebrow">QUIZHUB CONTROL CENTER</span><h1>Content management</h1><p>Create and publish the learning structure without editing code.</p></div><span class="chip">Administrator</span></section>
- <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="feedback">Feedback</button><button data-tab="popups">Popup messages</button><button data-tab="ads">Advertisements</button></aside>
+ <div class="admin-layout"><aside class="glass admin-nav"><button class="active" data-tab="structure">Learning structure</button><button data-tab="quiz">Quizzes & questions</button><button data-tab="students">Students</button><button data-tab="feedback">Feedback</button><button data-tab="notifications">Notifications</button><button data-tab="popups">Popup messages</button><button data-tab="ads">Advertisements</button></aside>
  <section class="glass admin-content" id="admin-content"></section></div>`;
- $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="feedback")feedbackTab();if(b.dataset.tab==="popups")sitePopupsTab();if(b.dataset.tab==="ads")advertisementsTab();});
+ $$("[data-tab]").forEach(b=>b.onclick=()=>{ $$("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="structure")structureTab();if(b.dataset.tab==="quiz")quizTab();if(b.dataset.tab==="students")studentTab();if(b.dataset.tab==="feedback")feedbackTab();if(b.dataset.tab==="notifications")notificationsTab();if(b.dataset.tab==="popups")sitePopupsTab();if(b.dataset.tab==="ads")advertisementsTab();});
  await structureTab();
  }catch(e){root.innerHTML=`<div class="glass notice error">${esc(e.message)}</div>`;}
 }
@@ -944,6 +1010,57 @@ async function sitePopupsTab(){
   try{const {error:deleteError}=await supabase.from("site_popups").delete().eq("id",button.dataset.popupDelete);if(deleteError)throw deleteError;await sitePopupsTab();toast("Popup message deleted.");}
   catch(x){toast(x.message||"Could not delete popup message.","error");button.disabled=false;}
  });
+}
+
+
+async function notificationsTab(){
+ const c=$("#admin-content");if(!c)return;
+ const {data:items,error}=await supabase.from("notifications").select("id,title,message,created_at").order("created_at",{ascending:false}).limit(30);
+ if(error)return msg(c,error.message,true);
+ c.innerHTML='<span class="eyebrow">STUDENT COMMUNICATION</span><h2>In-App Notifications</h2>'+
+ '<p class="muted">Send an instant notification to all students, O/L, A/L, or a selected grade. Notifications appear in the bell while students are using QuizHub and remain in their notification history.</p>'+
+ '<form id="qh-notification-form" class="admin-form wide">'+
+ '<label>Notification title<input id="qh-notification-title" maxlength="120" required placeholder="e.g. New quiz available"></label>'+
+ '<label>Message<textarea id="qh-notification-message" rows="4" maxlength="3000" required placeholder="Write your notification…"></textarea></label>'+
+ '<label>Audience<select id="qh-notification-audience"><option value="all">All students</option><option value="O/L">O/L students</option><option value="A/L">A/L students</option><option value="grade">Selected grade</option></select></label>'+
+ '<label id="qh-notification-grade-wrap" class="hidden">Education level<select id="qh-notification-grade-level"><option value="O/L">O/L</option><option value="A/L">A/L</option></select><span class="muted">Choose a grade</span><select id="qh-notification-grade"><option value="">All grades</option></select></label>'+
+ '<button class="btn primary" type="submit" id="qh-notification-send">Send notification</button></form>'+
+ '<div id="qh-notification-feedback" aria-live="polite"></div>'+
+ '<h2 class="subheading">Recently sent</h2><div class="manage-list qh-notification-admin-list">'+
+ ((items||[]).map(n=>'<article class="quiz-admin-item"><div><b>'+esc(n.title)+'</b><small>'+new Date(n.created_at).toLocaleString()+'</small><p>'+esc(n.message)+'</p></div></article>').join("")||'<div class="empty">No notifications have been sent yet.</div>')+'</div>';
+ const audience=$("#qh-notification-audience"),level=$("#qh-notification-grade-level"),grade=$("#qh-notification-grade"),wrap=$("#qh-notification-grade-wrap");
+ const loadGrades=async()=>{
+  const {data:lev,error:le}=await supabase.from("education_levels").select("id").eq("code",level.value).maybeSingle();
+  if(le)throw le;
+  if(!lev){grade.innerHTML='<option value="">All grades</option>';return;}
+  const {data:gs,error:ge}=await supabase.from("grades").select("name").eq("level_id",lev.id).eq("is_active",true).order("sort_order").order("name");
+  if(ge)throw ge;
+  grade.innerHTML='<option value="">All grades</option>'+(gs||[]).map(g=>'<option value="'+esc(g.name)+'">'+esc(g.name)+'</option>').join("");
+ };
+ audience.onchange=()=>{
+  wrap.classList.toggle("hidden",audience.value!=="grade");
+  if(audience.value==="grade")loadGrades().catch(e=>msg($("#qh-notification-feedback"),e.message,true));
+ };
+ level.onchange=()=>loadGrades().catch(e=>msg($("#qh-notification-feedback"),e.message,true));
+ $("#qh-notification-form").onsubmit=async e=>{
+  e.preventDefault();
+  const button=$("#qh-notification-send");button.disabled=true;
+  try{
+   const target=audience.value;
+   const educationLevel=target==="O/L"||target==="A/L"?target:target==="grade"?level.value:null;
+   const targetGrade=target==="grade"?(grade.value||null):null;
+   const {data,error}=await supabase.rpc("send_quizhub_notification",{
+    p_title:$("#qh-notification-title").value.trim(),
+    p_message:$("#qh-notification-message").value.trim(),
+    p_education_level:educationLevel,
+    p_grade:targetGrade
+   });
+   if(error)throw error;
+   toast("Notification sent successfully.");
+   await notificationsTab();
+  }catch(error){msg($("#qh-notification-feedback"),error.message||"Could not send notification.",true);}
+  finally{if(button.isConnected)button.disabled=false;}
+ };
 }
 
 async function advertisementsTab(){
