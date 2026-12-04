@@ -699,7 +699,7 @@ async function initQuiz(){
   const {data:questions,error:qe}=await supabase.from("questions").select("*").eq("quiz_id",id).order("created_at",{ascending:true}).order("sort_order",{ascending:true});if(qe)throw qe;if(!questions?.length)throw Error("This quiz has no questions yet.");
   const ids=questions.map(x=>x.id);
   const {data:opts,error:oe}=await supabase.from("student_quiz_options").select("*").in("question_id",ids).order("sort_order");if(oe)throw oe;
-  let current=0,left=Math.max(1,Number(q.duration_minutes)||1)*60,locked=false,finished=false;
+  let current=0,left=Math.max(1,Number(q.duration_minutes)||1)*60,locked=false,finished=false,answerSubmitted=false;
   const answers={};let score=0,totalMarks=questions.reduce((n,x)=>n+Number(x.marks||0),0);
   root.innerHTML=`<section class="glass quiz-heading quiz-heading-modern"><div><span class="eyebrow">${esc(q.lessons?.subjects?.name||"QUIZ")} · ${esc(q.lessons?.title||"LESSON")}</span><h1>${esc(q.title)}</h1><p>${questions.length} questions · ${q.duration_minutes} minutes</p></div><span class="timer" id="timer">${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}</span></section><section class="glass quiz-progress-shell"><div class="quiz-progress-top"><span id="quiz-progress-label">QUESTION 1 OF ${questions.length}</span><strong id="quiz-progress-percent">0%</strong></div><div class="quiz-progress-track"><span id="quiz-progress-bar"></span></div></section><form id="attempt-form" class="quiz-one-form" novalidate><div id="question-list"></div><div id="answer-feedback" aria-live="polite"></div><button class="btn primary submit-quiz" type="submit">Submit Answer <span aria-hidden="true">→</span></button></form><div id="quiz-result"></div>`;
   const form=$("#attempt-form"),questionHost=$("#question-list"),feedback=$("#answer-feedback"),submit=$(".submit-quiz");
@@ -739,7 +739,6 @@ async function initQuiz(){
   }
   renderQuestion();
   const timer=setInterval(()=>{left=Math.max(0,left-1);const t=$("#timer");if(t)t.textContent=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;if(left===0)finishQuiz();},1000);
-  let answerSubmitted=false;
   form.onsubmit=async e=>{
    e.preventDefault();if(locked||finished)return;
    if(answerSubmitted){
