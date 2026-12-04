@@ -40,6 +40,44 @@ async function studentMatchesAudience(user,level,grade){
  return !!profile&&profile.education_level===level&&(!grade||profile.grade===grade);
 }
 
+async function showNewUserWelcome(user){
+ if(user.user_metadata?.quizhub_welcome_pending!==true)return;
+ try{
+  const nextMetadata={...(user.user_metadata||{}),quizhub_welcome_pending:false};
+  const {data,error}=await supabase.auth.updateUser({data:nextMetadata});
+  if(error)throw error;
+  if(data?.user)user.user_metadata=data.user.user_metadata||nextMetadata;
+  await new Promise(resolve=>{
+   const overlay=document.createElement("div");
+   overlay.className="site-popup-backdrop quizhub-welcome-backdrop";
+   overlay.setAttribute("aria-hidden","false");
+   overlay.innerHTML=`<section class="site-popup-card quizhub-welcome-card" role="dialog" aria-modal="true" aria-label="Welcome to QuizHub">
+    <button class="site-popup-close" type="button" aria-label="Close welcome message">×</button>
+    <div class="site-popup-kicker"><span class="site-popup-brand">Quiz<span>Hub</span></span><span class="site-popup-kicker-label">WELCOME ABOARD</span></div>
+    <h2>Welcome to QuizHub! 🎉</h2>
+    <div class="site-popup-message">Your learning journey starts here! Explore lessons, take quizzes, track your progress and earn rewards as you learn. We’re glad to have you with us.</div>
+    <button class="btn primary site-popup-dismiss" type="button">Let’s get started</button>
+   </section>`;
+   document.body.appendChild(overlay);
+   document.body.classList.add("site-popup-open");
+   let closed=false;
+   const close=()=>{
+    if(closed)return;closed=true;
+    overlay.classList.add("is-closing");
+    document.body.classList.remove("site-popup-open");
+    overlay.addEventListener("transitionend",()=>overlay.remove(),{once:true});
+    setTimeout(()=>overlay.remove(),320);
+    document.removeEventListener("keydown",onKey);
+    resolve();
+   };
+   const onKey=e=>{if(e.key==="Escape")close();};
+   overlay.querySelectorAll(".site-popup-close,.site-popup-dismiss").forEach(button=>button.addEventListener("click",close));
+   overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+   document.addEventListener("keydown",onKey);
+   requestAnimationFrame(()=>overlay.classList.add("is-visible"));
+  });
+ }catch(error){console.warn("QuizHub new-user welcome could not be shown:",error.message);}
+}
 async function showActiveSitePopup(user){
  try{
   const {data:popup,error}=await supabase.from("site_popups").select("id,title,message,updated_at,audience_level,audience_grade").eq("is_active",true).order("created_at",{ascending:false}).limit(1).maybeSingle();
@@ -293,7 +331,7 @@ async function initAuth(){
     if(!lv.value||!gr.value)throw Error("Please select your education category and grade.");
     if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");
     const fullName=$("#signup-name").value.trim(),email=$("#signup-email").value.trim();
-    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{emailRedirectTo:new URL("index.html",location.href).href,data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name}}});
+    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{emailRedirectTo:new URL("index.html",location.href).href,data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name,quizhub_welcome_pending:true}}});
     if(error)throw error;
     if(!data.user)throw Error("The account could not be created. Please try again.");
     if(data.session){
@@ -474,7 +512,7 @@ async function initStudent(){
  const modal=$("#profile-modal"),avatarButton=$("#profile-avatar-trigger");
  // Keep the dialog outside the dashboard layout so parent overflow/stacking styles cannot clip it.
  document.body.appendChild(modal);
- showActiveAdvertisement(user).finally(()=>showActiveSitePopup(user));
+ showNewUserWelcome(user).finally(()=>showActiveAdvertisement(user).finally(()=>showActiveSitePopup(user)));
  initStudentNotifications(user).catch(error=>console.warn("QuizHub notifications could not start:",error.message));
  const avatarMarkup=()=>p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="Profile avatar">':'<span aria-hidden="true">'+esc((p.full_name||user.email||"S").trim().charAt(0).toUpperCase())+'</span>';
  const paintAvatar=()=>{const mark=avatarMarkup();$("#profile-avatar-preview").innerHTML=mark;avatarButton.innerHTML=mark;};
