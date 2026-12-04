@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { initStudentNotifications } from "./notifications.js";
+import { initStudentNotifications } from "./notifications.js?v=20261204-delete1";
 
 const root=document.querySelector("#my-results-app");
 const showCompletionMessage=new URLSearchParams(location.search).get("completed")==="1";
