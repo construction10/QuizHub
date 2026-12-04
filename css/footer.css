@@ -120,23 +120,68 @@
   font-weight:800;
   letter-spacing:-.25px;
 }
+/* Mobile-only layout refinement */
 @media(max-width:700px){
-  .qh-site-footer{width:calc(100% - 24px);margin:16px auto 12px}
-  .qh-footer-inner{
-    grid-template-columns:1fr auto;
-    gap:16px;
-    padding:18px 4px;
+  .qh-site-footer{
+    width:calc(100% - 28px);
+    margin:14px auto 10px;
   }
-  .qh-footer-inner:before{font-size:18px}
-  .qh-footer-contact{grid-column:1/-1;grid-row:2;align-items:flex-start}
-  .qh-footer-contact-links{justify-content:flex-start}
-  .qh-footer-credit{grid-column:2;grid-row:1;min-width:0;padding-left:15px}
+  .qh-footer-inner{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:16px;
+    padding:17px 2px 12px;
+    align-items:start;
+  }
+  .qh-footer-inner:before{
+    grid-column:1;
+    grid-row:1;
+    font-size:18px;
+  }
+  .qh-footer-credit{
+    grid-column:1;
+    grid-row:2;
+    justify-content:flex-start;
+    align-items:center;
+    min-width:0;
+    padding:0;
+    border:0;
+    gap:10px;
+  }
+  .qh-footer-dev-mark{
+    flex:0 0 32px;
+    width:32px;
+    height:32px;
+    border-radius:9px;
+  }
+  .qh-footer-credit-text{gap:3px}
+  .qh-footer-credit-text span{font-size:9px;letter-spacing:1px}
+  .qh-footer-credit strong{font-size:15px}
+  .qh-footer-contact{
+    grid-column:1;
+    grid-row:3;
+    width:100%;
+    align-items:flex-start;
+    gap:9px;
+    padding-top:13px;
+    border-top:1px solid rgba(135,153,190,.16);
+  }
+  .qh-footer-contact-title{font-size:10px}
+  .qh-footer-contact-links{
+    width:100%;
+    justify-content:flex-start;
+    gap:8px;
+  }
+  .qh-footer-link{
+    flex:0 1 auto;
+    min-height:36px;
+    padding:8px 12px;
+    font-size:12px;
+  }
 }
-@media(max-width:420px){
-  .qh-footer-inner{grid-template-columns:1fr;gap:14px;padding:17px 3px}
-  .qh-footer-inner:before{grid-column:1;grid-row:1}
-  .qh-footer-credit{grid-column:1;grid-row:2;align-items:flex-start;padding:0;border:0}
-  .qh-footer-contact{grid-column:1;grid-row:3;align-items:flex-start;gap:8px}
-  .qh-footer-contact-links{gap:8px}
-  .qh-footer-link{min-height:34px;padding:7px 11px}
+@media(max-width:360px){
+  .qh-site-footer{width:calc(100% - 22px)}
+  .qh-footer-inner{gap:14px;padding-top:15px}
+  .qh-footer-contact-links{gap:7px}
+  .qh-footer-link{padding:7px 10px;font-size:11px}
 }
