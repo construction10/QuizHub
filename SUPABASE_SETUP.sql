@@ -421,10 +421,21 @@ begin
    from attempts
    group by user_id,full_name
   ),
-  ranked as (
-   select row_number() over(order by average_percentage desc,completed_count desc,best_percentage desc,user_id) as rank,
-          *
+  scored as (
+   select *,
+          round(((completed_count::numeric * average_percentage) + (5 * 70.0))
+                / (completed_count + 5),1) as adjusted_average_percentage
    from per_user
+  ),
+  ranked as (
+   select row_number() over(
+            order by adjusted_average_percentage desc,
+                     completed_count desc,average_percentage desc,
+                     best_percentage desc,user_id
+          ) as rank,
+          *
+   from scored
+   where completed_count >= 5
   )
   select jsonb_build_object(
    'platform',jsonb_build_object(
@@ -437,16 +448,20 @@ begin
    ),
    'me',coalesce((
     select jsonb_build_object(
-     'rank',rank,'average_percentage',average_percentage,
-     'highest_percentage',best_percentage,'lowest_percentage',lowest_percentage,
-     'completed_count',completed_count,'total_score',total_score,'total_marks',total_marks
-    ) from ranked where user_id=auth.uid()
+     'rank',(select r.rank from ranked r where r.user_id=s.user_id),
+     'rank_status',case when s.completed_count >= 5 then 'official' else 'provisional' end,
+     'average_percentage',s.average_percentage,
+     'adjusted_average_percentage',s.adjusted_average_percentage,
+     'highest_percentage',s.best_percentage,'lowest_percentage',s.lowest_percentage,
+     'completed_count',s.completed_count,'total_score',s.total_score,'total_marks',s.total_marks
+    ) from scored s where s.user_id=auth.uid()
    ),'{}'::jsonb),
    'leaderboard',coalesce((
     select jsonb_agg(jsonb_build_object(
      'rank',rank,'is_me',(user_id=auth.uid()),'display_name',display_name,
-     'average_percentage',average_percentage,'completed_count',completed_count,
-     'best_percentage',best_percentage
+     'average_percentage',average_percentage,
+     'adjusted_average_percentage',adjusted_average_percentage,
+     'completed_count',completed_count,'best_percentage',best_percentage
     ) order by rank)
     from (select * from ranked order by rank limit 10) top_students
    ),'[]'::jsonb),
