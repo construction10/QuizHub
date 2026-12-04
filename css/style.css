@@ -952,12 +952,10 @@ body.student-drawer-lock{overflow:hidden}
  .notification-bell,.account-actions .profile-avatar-trigger{width:40px;height:40px}
  .qh-notification-panel{right:-2px;top:calc(100% + 10px)}
 }
-@media(prefers-color-scheme:dark){
- html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#303b58}
+html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#303b58}
  html[data-theme="dark"] .qh-notification-head{border-color:#303b58}
  html[data-theme="dark"] .qh-notification-head strong,html[data-theme="dark"] .qh-notification-copy strong{color:#edf1ff}
  html[data-theme="dark"] .qh-notification-head small,html[data-theme="dark"] .qh-notification-copy>span,html[data-theme="dark"] .qh-notification-copy small{color:#aab5ce}
  html[data-theme="dark"] .qh-notification-item{background:#171e31;border-color:#303b58}
  html[data-theme="dark"] .qh-notification-item:hover{background:#222c45}
  html[data-theme="dark"] .notification-bell{background:#222c45;border-color:#394666;color:#aab8ff}
-}
