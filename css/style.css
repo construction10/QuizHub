@@ -918,3 +918,46 @@ body.student-drawer-lock{overflow:hidden}
 @keyframes studentDrawerSpin{to{transform:rotate(360deg)}}
 .student-drawer-profile-head{padding-top:24px}
 @media(max-width:650px){.student-profile-drawer{width:100%;padding:0 18px 24px}.student-drawer-topbar{padding-top:12px}}
+
+
+/* QuizHub in-app notification bell and history panel */
+.account-actions{position:relative;flex-direction:row;align-items:center;gap:9px}
+.notification-bell{position:relative;width:43px;height:43px;display:grid;place-items:center;border:1px solid #dce4ff;border-radius:14px;background:linear-gradient(145deg,#fff,#f1f3ff);color:#5369e8;font-size:23px;font-weight:800;cursor:pointer;box-shadow:0 6px 17px rgba(83,105,232,.13);transition:transform .18s,box-shadow .18s}
+.notification-bell:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(83,105,232,.2)}
+.notification-count{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #fff;border-radius:99px;background:#e34b67;color:#fff;font-size:10px;font-weight:800;line-height:1}
+.notification-count.hidden{display:none}
+.theme-toggle-near-profile{order:0}
+.account-actions .notification-bell{order:1}
+.account-actions .profile-avatar-trigger{order:2;width:43px;height:43px}
+.qh-notification-panel{position:absolute;right:0;top:calc(100% + 12px);z-index:100;display:flex;flex-direction:column;width:min(390px,calc(100vw - 24px));max-height:min(560px,75vh);overflow:hidden;border:1px solid #e1e7f5;border-radius:18px;background:#fff;box-shadow:0 22px 60px rgba(25,38,82,.2)}
+.qh-notification-panel[hidden]{display:none}
+.qh-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 17px;border-bottom:1px solid #edf0f7}
+.qh-notification-head strong{display:block;font-size:15px;color:#202c4b}
+.qh-notification-head small{display:block;margin-top:3px;color:#7c89a2;font-size:11px}
+.qh-notification-list{overflow:auto;padding:6px 10px 10px}
+.qh-notification-item{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px 9px;border:0;border-bottom:1px solid #eef1f7;background:#fff;cursor:pointer}
+.qh-notification-item:last-child{border-bottom:0}
+.qh-notification-item:hover{background:#f7f8ff}
+.qh-notification-dot{flex:0 0 8px;width:8px;height:8px;margin-top:5px;border-radius:50%;background:#aab4c8}
+.qh-notification-item.is-unread .qh-notification-dot{background:#5369e8;box-shadow:0 0 0 4px #5369e817}
+.qh-notification-copy{min-width:0;display:grid;gap:4px}
+.qh-notification-copy strong{font-size:12px;color:#263454}
+.qh-notification-copy>span{font-size:12px;line-height:1.5;color:#66748e;white-space:pre-wrap;overflow-wrap:anywhere}
+.qh-notification-copy small{font-size:10px;color:#929db1}
+.qh-notification-item.is-read .qh-notification-copy strong{font-weight:600;color:#6e7b93}
+.qh-notification-admin-list .quiz-admin-item{align-items:flex-start}
+.qh-notification-admin-list p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .account-actions{gap:6px}
+ .notification-bell,.account-actions .profile-avatar-trigger{width:40px;height:40px}
+ .qh-notification-panel{right:-2px;top:calc(100% + 10px)}
+}
+@media(prefers-color-scheme:dark){
+ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#303b58}
+ html[data-theme="dark"] .qh-notification-head{border-color:#303b58}
+ html[data-theme="dark"] .qh-notification-head strong,html[data-theme="dark"] .qh-notification-copy strong{color:#edf1ff}
+ html[data-theme="dark"] .qh-notification-head small,html[data-theme="dark"] .qh-notification-copy>span,html[data-theme="dark"] .qh-notification-copy small{color:#aab5ce}
+ html[data-theme="dark"] .qh-notification-item{background:#171e31;border-color:#303b58}
+ html[data-theme="dark"] .qh-notification-item:hover{background:#222c45}
+ html[data-theme="dark"] .notification-bell{background:#222c45;border-color:#394666;color:#aab8ff}
+}
