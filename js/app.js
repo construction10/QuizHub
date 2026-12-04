@@ -627,6 +627,8 @@ async function initStudent(){
   if(activeSubjectViewId){
    const subject=chosen.find(s=>s.id===activeSubjectViewId);
    if(!subject){activeSubjectViewId="";return loadTree();}
+   // Show the selected subject immediately while its lessons and quizzes load.
+   $("#learning-tree").innerHTML=`<div class="subject-detail-view"><button type="button" class="btn ghost subject-back" data-subject-back>← All subjects</button><header class="subject-detail-heading"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(subject.name)}</h3><p>Choose a quiz to start learning.</p></header><div class="history-loading" role="status" aria-live="polite">Loading lessons and quizzes…</div></div>`;
    const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",subject.id).eq("is_published",true).order("sort_order");if(le)throw le;
    const lessonIds=(ll||[]).map(l=>l.id);let quizzesByLesson={};
    if(lessonIds.length){const {data:qq,error:qe}=await supabase.from("quizzes").select("*").in("lesson_id",lessonIds).eq("is_published",true).order("created_at",{ascending:true});if(qe)throw qe;for(const q of (qq||[])){(quizzesByLesson[q.lesson_id]??=[]).push(q);}}
