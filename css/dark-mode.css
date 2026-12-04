@@ -272,3 +272,22 @@ html[data-theme="dark"] body .quiz-feedback.quiz-feedback-correct .feedback-symb
   background:#245541!important;
 }
 
+
+/* Quiz page: incorrect-answer feedback box, dark mode only. */
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong {
+  color:#ffc0c6!important;
+  background:#452630!important;
+  border-color:#8b4654!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong strong,
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong p {
+  color:#ffc0c6!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong .quiz-explanation {
+  color:#ffd5d9!important;
+  border-color:#8b4654!important;
+}
+html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong .feedback-symbol {
+  color:#ffc0c6!important;
+  background:#663441!important;
+}
