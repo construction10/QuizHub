@@ -290,7 +290,122 @@ async function profile(user){const {data,error}=await supabase.from("profiles").
 async function levels(){const {data,error}=await supabase.from("education_levels").select("*").eq("is_active",true).order("code");if(error)throw error;return data||[];}
 async function grades(levelId){const {data,error}=await supabase.from("grades").select("*").eq("level_id",levelId).eq("is_active",true).order("sort_order").order("name");if(error)throw error;return data||[];}
 function options(items,selected="",placeholder="Choose…"){return `<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}" data-name="${esc(x.name||x.title||x.code)}" data-code="${esc(x.code||"")}" ${x.id===selected?"selected":""}>${esc(x.name||x.title||x.code)}</option>`).join("");}
+async function initGoogleProfileCompletion(){
+ const root=$("#google-profile-app");
+ if(!root)return;
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.user){location.replace("login.html");return;}
+  const user=session.user;
+  root.innerHTML='<div class="loading glass">Checking your account…</div>';
+  const {data:existingProfile,error:profileError}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(existingProfile?.education_level&&existingProfile?.grade){
+   location.replace("student-dashboard.html");
+   return;
+  }
+  const activeLevels=await levels();
+  if(!activeLevels.length)throw new Error("No active education categories are available. Please contact the site administrator.");
+  const displayName=existingProfile?.full_name||user.user_metadata?.full_name||user.user_metadata?.name||
+   [user.user_metadata?.given_name,user.user_metadata?.family_name].filter(Boolean).join(" ")||
+   (user.email?user.email.split("@")[0]:"Student");
+  root.innerHTML=`
+   <div class="google-profile-intro">
+    <p class="google-profile-welcome">Welcome to QuizHub, ${esc(displayName)}!</p>
+    <p class="muted">Please select your education category and grade to set up your learning profile.</p>
+    <p class="google-profile-email">${esc(user.email||"")}</p>
+   </div>
+   <form id="google-profile-form">
+    <label for="google-profile-level">Education category
+     <select id="google-profile-level" required>
+      <option value="">Choose category</option>
+      ${activeLevels.map(level=>`<option value="${esc(level.id)}" data-code="${esc(level.code)}">${esc(level.code)} — ${esc(level.name)}</option>`).join("")}
+     </select>
+    </label>
+    <label for="google-profile-grade">Grade
+     <select id="google-profile-grade" required disabled>
+      <option value="">Choose category first</option>
+     </select>
+    </label>
+    <button class="btn primary full" id="google-profile-save" type="submit">Continue to QuizHub</button>
+    <div id="google-profile-message" aria-live="polite"></div>
+   </form>`;
+  const form=$("#google-profile-form");
+  const levelSelect=$("#google-profile-level");
+  const gradeSelect=$("#google-profile-grade");
+  const saveButton=$("#google-profile-save");
+  const savedLevel=activeLevels.find(level=>level.code===existingProfile?.education_level);
+  if(savedLevel)levelSelect.value=savedLevel.id;
+  const loadGrades=async(preferredGrade="")=>{
+   const levelId=levelSelect.value;
+   gradeSelect.disabled=true;
+   gradeSelect.innerHTML='<option value="">Loading grades…</option>';
+   if(!levelId){
+    gradeSelect.innerHTML='<option value="">Choose category first</option>';
+    return;
+   }
+   const availableGrades=await grades(levelId);
+   const saved=availableGrades.find(grade=>grade.name===preferredGrade);
+   gradeSelect.innerHTML=options(availableGrades,saved?.id||"","Choose grade");
+   gradeSelect.disabled=!availableGrades.length;
+   if(!availableGrades.length)msg($("#google-profile-message"),"No active grades are available for this category yet.",true);
+   else msg($("#google-profile-message"),"");
+  };
+  if(savedLevel)await loadGrades(existingProfile?.grade||"");
+  levelSelect.addEventListener("change",()=>loadGrades().catch(error=>msg($("#google-profile-message"),error.message||"Could not load grades.",true)));
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();
+   if(saveButton.disabled)return;
+   saveButton.disabled=true;
+   saveButton.textContent="Saving…";
+   try{
+    const chosenLevel=activeLevels.find(level=>level.id===levelSelect.value);
+    const chosenGradeId=gradeSelect.value;
+    const availableGrades=await grades(levelSelect.value);
+    const chosenGrade=availableGrades.find(grade=>grade.id===chosenGradeId);
+    if(!chosenLevel||!chosenGrade)throw new Error("Please select your education category and grade.");
+    const {error}=await supabase.from("profiles").upsert({
+     id:user.id,
+     full_name:displayName,
+     education_level:chosenLevel.code,
+     grade:chosenGrade.name,
+     subject_stream_id:null,
+     updated_at:new Date().toISOString()
+    });
+    if(error)throw error;
+    msg($("#google-profile-message"),"Your education details have been saved. Opening your dashboard…");
+    location.replace("student-dashboard.html");
+   }catch(error){
+    msg($("#google-profile-message"),error.message||"Could not save your education details. Please try again.",true);
+    saveButton.disabled=false;
+    saveButton.textContent="Continue to QuizHub";
+   }
+  });
+ }catch(error){
+  root.innerHTML='<div class="notice error" id="google-profile-load-error"></div><p class="auth-foot"><a href="login.html">Return to sign in</a></p>';
+  msg($("#google-profile-load-error"),error.message||"Could not load your profile setup. Please try again.",true);
+ }
+}
+
 async function initAuth(){
+ $("[data-google-auth]").forEach(button=>button.addEventListener("click",async()=>{
+  const feedback=$("#google-auth-message")||$("#auth-message")||$("#signup-message");
+  button.disabled=true;
+  try{
+   const {error}=await supabase.auth.signInWithOAuth({
+    provider:"google",
+    options:{
+     redirectTo:new URL("complete-profile.html",location.href).href,
+     queryParams:{prompt:"select_account"}
+    }
+   });
+   if(error)throw error;
+  }catch(error){
+   msg(feedback,error.message||"Google sign-in could not be started. Please try again.",true);
+   button.disabled=false;
+  }
+ }));
  const form=$("#login-form");
  // If a valid session already exists, skip the login form and continue to the dashboard.
  if(form){
@@ -378,8 +493,14 @@ async function initStudent(){
  const root=$("#student-app");if(!root)return;
  try{
  const user=await userOrLogin();if(!user)return;
- startStudentPresence(user);
  let p=await profile(user);
+ const hasGoogleIdentity=user.app_metadata?.provider==="google"||
+  (Array.isArray(user.identities)&&user.identities.some(identity=>identity.provider==="google"));
+ if(hasGoogleIdentity&&(!String(p.education_level||"").trim()||!String(p.grade||"").trim())){
+  location.replace("complete-profile.html");
+  return;
+ }
+ startStudentPresence(user);
  const ls=await levels();
  let selectedLevel=ls.find(x=>x.code===p.education_level)||ls[0];
  let selectedGrades=selectedLevel?await grades(selectedLevel.id):[];
@@ -1473,4 +1594,4 @@ async function studentTab(){
  window.quizHubStudentAdminRefresh=setInterval(()=>loadOverview(),25000);
 }
 
-initAuth();initStudent();initQuiz();initAdmin();
+initGoogleProfileCompletion();initAuth();initStudent();initQuiz();initAdmin();
