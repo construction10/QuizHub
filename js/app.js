@@ -389,7 +389,7 @@ async function initGoogleProfileCompletion(){
 }
 
 async function initAuth(){
- $("[data-google-auth]").forEach(button=>button.addEventListener("click",async()=>{
+ $$("[data-google-auth]").forEach(button=>button.addEventListener("click",async()=>{
   const feedback=$("#google-auth-message")||$("#auth-message")||$("#signup-message");
   button.disabled=true;
   try{
