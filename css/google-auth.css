@@ -1,0 +1,11 @@
+/* Google sign-in controls are scoped to the authentication pages. */
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0 4px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1px}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:var(--line)}
+.google-auth-button{display:flex;align-items:center;justify-content:center;gap:11px;min-height:46px;margin-top:12px;background:#fff!important;color:#303134!important;border:1px solid #dadce0!important;box-shadow:0 1px 2px rgba(60,64,67,.15);font-size:14px}
+.google-auth-button:hover{background:#f8faff!important;box-shadow:0 2px 5px rgba(60,64,67,.2)}
+.google-auth-button svg{width:19px;height:19px;flex:0 0 19px}
+.google-profile-intro{margin:20px 0 12px}
+.google-profile-welcome{margin:0 0 4px;font-size:17px;font-weight:800;color:var(--ink)}
+.google-profile-intro .muted{margin:0;font-size:13px}
+.google-profile-email{margin:8px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#google-profile-form{margin-top:18px}
