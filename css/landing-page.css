@@ -106,36 +106,3 @@ body.landing-page{position:relative;isolation:isolate;overflow-x:hidden;backgrou
 @media(max-width:700px){.landing-header{width:calc(100% - 34px);height:72px;gap:12px}.landing-brand{font-size:26px}.landing-nav{display:none}.landing-header-actions{gap:13px}.landing-signin{font-size:12px}.landing-button-small{min-height:39px;padding:0 13px;font-size:11px}.landing-hero{width:calc(100% - 38px);grid-template-columns:1fr;gap:5px;padding:56px 0 35px}.landing-hero-copy{max-width:100%}.landing-hero h1{font-size:clamp(48px,12vw,67px);letter-spacing:-3.2px}.landing-hero-description{font-size:14px;max-width:520px}.landing-hero-actions{gap:17px;flex-wrap:wrap}.landing-hero-actions .landing-button{min-height:50px}.landing-hero-note{margin-top:23px}.landing-visual{min-height:430px;margin-top:12px}.landing-quiz-card{width:min(370px,86%);padding:22px}.landing-float-top{right:1%;top:35px}.landing-float-bottom{left:1%;bottom:24px}.landing-orbit-one{width:95%;height:320px}.landing-orbit-two{width:82%;height:390px}.landing-trust-strip{width:calc(100% - 36px);margin-bottom:65px;padding:18px 12px;gap:12px;flex-wrap:wrap}.landing-trust-strip>span{width:100%;text-align:center}.landing-trust-strip b{font-size:11px}.landing-section{width:calc(100% - 36px);padding-bottom:75px}.landing-section-heading{margin-bottom:28px}.landing-section-heading h2,.landing-how-copy h2{font-size:34px}.landing-feature-grid{grid-template-columns:1fr;gap:12px}.landing-feature-card{min-height:0;padding:22px}.landing-feature-card h3{margin-top:14px}.landing-how-section{padding:65px 0}.landing-how-inner{width:calc(100% - 38px);grid-template-columns:1fr;gap:29px}.landing-final-cta{width:calc(100% - 36px);margin:65px auto 55px;padding:51px 18px;border-radius:22px}.landing-final-cta h2{font-size:31px}.landing-footer{width:calc(100% - 36px);min-height:95px;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:17px 0}.landing-footer>span:nth-child(2){display:none}}
 @media(max-width:380px){.landing-header{width:calc(100% - 26px)}.landing-brand{font-size:23px}.landing-header-actions{gap:9px}.landing-signin{font-size:11px}.landing-button-small{padding:0 10px}.landing-hero{width:calc(100% - 30px)}.landing-hero-actions{gap:13px}.landing-secondary-link{font-size:12px}.landing-quiz-card{width:90%;padding:18px}.landing-quiz-card h2{font-size:21px}.landing-float-chip{font-size:9px;padding:10px 11px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.landing-quiz-card,.landing-float-chip{animation:none}.landing-button,.landing-feature-card{transition:none}}
-
-/* Mobile-only Sinhala hero motto alignment; desktop styles remain unchanged. */
-@media(max-width:700px){
-  .landing-sinhala-motto{
-    width:100%;
-    margin:0 0 19px;
-    padding:12px 10px;
-    justify-content:center;
-    text-align:center;
-  }
-  .landing-sinhala-motto-copy{
-    width:100%;
-    align-items:center;
-    text-align:center;
-    gap:4px;
-  }
-  .landing-sinhala-motto-title{
-    font-size:clamp(22px,6.2vw,28px);
-    line-height:1.5;
-    text-align:center;
-  }
-  .landing-sinhala-motto-subtitle{
-    max-width:100%;
-    font-size:clamp(10px,2.9vw,12px);
-    line-height:1.65;
-    text-align:center;
-  }
-}
-@media(max-width:380px){
-  .landing-sinhala-motto{padding:10px 7px}
-  .landing-sinhala-motto-title{font-size:22px}
-  .landing-sinhala-motto-subtitle{font-size:10px}
-}
