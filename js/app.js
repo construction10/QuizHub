@@ -8,7 +8,7 @@ const msg=(el,t,bad=false)=>{if(el){el.textContent=t;el.className="notice "+(bad
 function uiDialog({title,message,value="",confirmLabel="Save",cancelLabel="Cancel",input=true,danger=false}={}){return new Promise(resolve=>{const overlay=document.createElement("div");overlay.className="ui-dialog-backdrop";const panel=document.createElement("section");panel.className="ui-dialog glass";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");const heading=document.createElement("h3");heading.textContent=title||"Please confirm";const body=document.createElement("p");body.textContent=message||"";panel.append(heading,body);let field=null;if(input){field=document.createElement("input");field.className="ui-dialog-input";field.value=value;panel.append(field);}const actions=document.createElement("div");actions.className="ui-dialog-actions";const cancel=document.createElement("button");cancel.type="button";cancel.className="btn ghost";cancel.textContent=cancelLabel;const accept=document.createElement("button");accept.type="button";accept.className="btn "+(danger?"danger":"primary");accept.textContent=confirmLabel;actions.append(cancel,accept);panel.append(actions);overlay.append(panel);document.body.append(overlay);const finish=result=>{overlay.classList.remove("is-open");setTimeout(()=>overlay.remove(),160);resolve(result);};cancel.onclick=()=>finish(null);accept.onclick=()=>finish(input?field.value:true);overlay.addEventListener("click",e=>{if(e.target===overlay)finish(null);});overlay.addEventListener("keydown",e=>{if(e.key==="Escape")finish(null);if(e.key==="Enter"&&input){e.preventDefault();finish(field.value);}});requestAnimationFrame(()=>overlay.classList.add("is-open"));(field||accept).focus();});}
 const uiPrompt=(label,value="")=>uiDialog({title:label,value});
 const uiConfirm=(message,{danger=false}={})=>uiDialog({title:danger?"Delete permanently?":"Are you sure?",message,input:false,confirmLabel:danger?"Delete":"Continue",danger});
-async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="index.html";return null;}return user;}
+async function userOrLogin(){const {data:{user}}=await supabase.auth.getUser();if(!user){location.href="login.html";return null;}return user;}
 
 
 function audienceFields(prefix){
@@ -369,7 +369,7 @@ async function initAuth(){
     if(password!==$("#confirm-new-password").value)throw Error("Passwords do not match.");
     const {error:ue}=await supabase.auth.updateUser({password});if(ue)throw ue;
     msg($("#password-message"),"Password updated successfully. Redirecting to sign in…");
-    await supabase.auth.signOut();setTimeout(()=>location.href="index.html",1000);
+    await supabase.auth.signOut();setTimeout(()=>location.href="login.html",1000);
    }catch(x){msg($("#password-message"),x.message,true);b.disabled=false;}
   });
  }
