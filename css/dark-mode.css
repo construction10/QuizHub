@@ -291,3 +291,10 @@ html[data-theme="dark"] body .quiz-feedback.quiz-feedback-wrong .feedback-symbol
   color:#ffc0c6!important;
   background:#663441!important;
 }
+
+
+/* Keep the no-quizzes notice clear and readable in dark mode too */
+html[data-theme="dark"] .qh-no-quizzes{background:linear-gradient(135deg,#26365a 0%,#332c50 100%)!important;background-color:#26365a!important;border:2px solid #586a9b!important;color:#f0f4ff!important;box-shadow:0 10px 26px rgba(0,0,0,.24)!important}
+html[data-theme="dark"] .qh-no-quizzes-icon{background:#394a78!important;color:#e5eaff!important}
+html[data-theme="dark"] .qh-no-quizzes strong{color:#f4f6ff!important}
+html[data-theme="dark"] .qh-no-quizzes>span:last-child{color:#c5d0e8!important}
