@@ -35,7 +35,7 @@ $$;
 drop trigger if exists lessons_set_published_at on public.lessons;
 
 create trigger lessons_set_published_at
-before insert or update of is_published
+before insert or update
 on public.lessons
 for each row
 execute function public.set_lesson_published_at();
