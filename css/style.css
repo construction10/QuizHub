@@ -1183,3 +1183,11 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
 .qh-no-quizzes strong{display:block;color:#253575;font-size:18px;font-weight:850;line-height:1.35;letter-spacing:.1px}
 .qh-no-quizzes>span:last-child{display:block;max-width:340px;color:#536184;font-size:14px;font-weight:550;line-height:1.55}
 @media(max-width:600px){.qh-no-quizzes{min-height:158px;padding:22px 14px}.qh-no-quizzes strong{font-size:17px}.qh-no-quizzes>span:last-child{font-size:13px}}
+
+/* Learning Structure lesson actions */
+.manage-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+.manage-actions .text-btn{min-height:34px;padding:6px 8px;border-radius:8px}
+.manage-actions .text-btn:hover{background:rgba(83,105,232,.08)}
+.manage-actions .text-btn.danger{color:#c04452}
+.manage-actions .text-btn:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.manage-actions{width:100%;justify-content:flex-start;gap:7px}.manage-actions .text-btn{min-height:38px;padding:7px 10px}}
