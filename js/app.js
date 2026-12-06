@@ -894,9 +894,45 @@ async function structureTab(){
   }catch(e){msg($("#admin-msg"),"Could not load subjects: "+e.message,true);}
  }
  async function loadLessons(){
-  try{if(!sub.value){$("#lesson-list").innerHTML="";return;}const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("sort_order");if(error)throw error;
-   $("#lesson-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.title)} <small>${x.is_published?"Published":"Draft"}</small></span><button class="text-btn" data-pub-lesson="${x.id}" data-value="${!x.is_published}">${x.is_published?"Unpublish":"Publish"}</button></div>`).join("");
-   $$("[data-pub-lesson]").forEach(b=>b.onclick=()=>toggleRow("lessons",b.dataset.pubLesson,b.dataset.value==="true","is_published"));
+  try{
+   if(!sub.value){$("#lesson-list").innerHTML="";return;}
+   const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("sort_order").order("created_at");
+   if(error)throw error;
+   $("#lesson-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.title)} <small>${x.is_published?"Published":"Draft"}</small></span><div class="manage-actions"><button type="button" class="text-btn" data-edit-lesson="${x.id}">Edit</button><button type="button" class="text-btn" data-pub-lesson="${x.id}" data-value="${!x.is_published}">${x.is_published?"Unpublish":"Publish"}</button><button type="button" class="text-btn danger" data-delete-lesson="${x.id}" data-title="${esc(x.title)}">Delete</button></div></div>`).join("")||'<div class="empty">No lessons have been created for this subject yet.</div>';
+   $("[data-edit-lesson]").forEach(b=>b.onclick=async()=>{
+    const lessonId=b.dataset.editLesson;
+    const {data:lesson,error:lessonError}=await supabase.from("lessons").select("id,title").eq("id",lessonId).single();
+    if(lessonError){toast(lessonError.message,"error");return;}
+    const nextTitle=await uiPrompt("Edit lesson title",lesson.title||"");
+    if(nextTitle===null)return;
+    const title=String(nextTitle).trim();
+    if(!title){toast("Lesson title cannot be empty.","error");return;}
+    b.disabled=true;
+    try{
+     const {error:updateError}=await supabase.from("lessons").update({title}).eq("id",lessonId);
+     if(updateError)throw updateError;
+     await loadLessons();toast("Lesson updated successfully.");
+    }catch(error){toast(error.message||"Could not update lesson.","error");b.disabled=false;}
+   });
+   $("[data-pub-lesson]").forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{
+     const {error:updateError}=await supabase.from("lessons").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubLesson);
+     if(updateError)throw updateError;
+     await loadLessons();toast(b.dataset.value==="true"?"Lesson published.":"Lesson unpublished.");
+    }catch(error){toast(error.message||"Could not update lesson status.","error");b.disabled=false;}
+   });
+   $("[data-delete-lesson]").forEach(b=>b.onclick=async()=>{
+    const lessonTitle=b.dataset.title||"this lesson";
+    const confirmed=await uiConfirm(`Delete "${lessonTitle}" permanently? Any quizzes, questions, student attempts and saved results linked to this lesson will also be permanently deleted. This cannot be undone.`,{danger:true});
+    if(!confirmed)return;
+    b.disabled=true;
+    try{
+     const {error:deleteError}=await supabase.from("lessons").delete().eq("id",b.dataset.deleteLesson);
+     if(deleteError)throw deleteError;
+     await loadLessons();toast("Lesson deleted.");
+    }catch(error){toast(error.message||"Could not delete lesson.","error");b.disabled=false;}
+   });
   }catch(e){msg($("#admin-msg"),"Could not load lessons: "+e.message,true);}
  }
  lv.onchange=async()=>{gr.value="";await loadGrades();};
@@ -926,7 +962,21 @@ async function structureTab(){
    $("#new-subject").value="";await loadSubjects();
   }catch(e){msg($("#admin-msg"),e.code==="23505"?"This subject already exists in the selected grade/stream.":e.message,true);}
  };
- $("#add-lesson").onclick=async()=>{try{const title=$("#new-lesson").value.trim();if(!sub.value)throw Error("Please choose a subject first.");if(!title)throw Error("Enter a lesson title.");const {error}=await supabase.from("lessons").insert({subject_id:sub.value,title,is_published:false});if(error)throw error;$("#new-lesson").value="";await loadLessons();msg($("#admin-msg"),"Lesson added as draft.");}catch(e){msg($("#admin-msg"),e.message,true);}};
+ $("#add-lesson").onclick=async()=>{
+  const button=$("#add-lesson"),titleInput=$("#new-lesson");
+  try{
+   const title=titleInput.value.trim();
+   if(!sub.value)throw Error("Please choose a subject first.");
+   if(!title)throw Error("Enter a lesson title.");
+   button.disabled=true;
+   const {error}=await supabase.from("lessons").insert({subject_id:sub.value,title,is_published:false});
+   if(error)throw error;
+   // Keep the subject selection and entered lesson title intact after creation.
+   await loadLessons();
+   msg($("#admin-msg"),"Lesson added as draft. Your form details have been kept.");
+  }catch(e){msg($("#admin-msg"),e.message,true);}
+  finally{button.disabled=false;}
+ };
  if(ls[0]){lv.value=ls.find(x=>x.code==="O/L")?.id||ls[0].id;await loadGrades();}
 }
 
