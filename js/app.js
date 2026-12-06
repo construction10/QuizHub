@@ -947,7 +947,8 @@ async function quizTab(){
  if(failed)return msg(c,failed.message,true);
  const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[];
  const levelId=code=>levelRows.find(x=>x.code===code)?.id||"";
- const streamNames=[...new Set(streamRows.map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const alGradeIds=new Set(gradeRows.filter(g=>g.level_id===levelId("A/L")).map(g=>g.id));
+ const streamNames=[...new Set(streamRows.filter(x=>alGradeIds.has(x.grade_id)).map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  c.innerHTML=\`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
  <form id="quiz-create" class="admin-form wide">
   <label>1. Section<select id="q-section" required>\${options([{id:"O/L",name:"O/L"},{id:"A/L",name:"A/L"}],saved.section||"","Choose section")}</select></label>
