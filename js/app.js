@@ -96,7 +96,7 @@ async function showActiveSitePopup(user){
    <button class="site-popup-close" type="button" aria-label="Close message">×</button>
    <div class="site-popup-kicker"><span class="site-popup-brand">Quiz<span>Hub</span></span><span class="site-popup-kicker-label">ANNOUNCEMENT</span></div>
    ${popup.title?.trim()?`<h2 id="site-popup-title">${esc(popup.title.trim())}</h2>`:""}
-   <div class="site-popup-message">${esc(popup.message||"").replace(/\r?\n/g,"<br>")}</div>
+   <div class="site-popup-message">${esc(popup.message||"").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\r?\n/g,"<br>")}</div>
    <button class="btn primary site-popup-dismiss" type="button">Got it</button>
   </section>`;
   document.body.appendChild(overlay);
