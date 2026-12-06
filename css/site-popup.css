@@ -229,3 +229,13 @@ body.site-popup-open{overflow:hidden!important}
   max-width:calc(100vw - 6px)!important;
  }
 }
+
+
+/* Improve announcement message readability without changing popup layout. */
+.site-popup-card:not(.quizhub-ad-card) .site-popup-message{
+ color:#1f2937;
+}
+.site-popup-card:not(.quizhub-ad-card) .site-popup-message strong{
+ color:#172554;
+ font-weight:800;
+}
