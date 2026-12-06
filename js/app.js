@@ -932,14 +932,99 @@ async function structureTab(){
 
 async function toggleRow(table,id,value,column="is_active"){const {error}=await supabase.from(table).update({[column]:value}).eq("id",id);if(error)toast(error.message,"error");else structureTab();}
 async function quizTab(){
- const c=$("#admin-content");const {data:quizzes,error}=await supabase.from("quizzes").select("*,lessons(title,subjects(name,grades(name)))").order("created_at",{ascending:true});if(error)return msg(c,error.message,true);
- c.innerHTML=`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2><form id="quiz-create" class="admin-form wide"><label>Lesson<select id="q-lesson" required><option value="">Loading lessons…</option></select></label><label>Quiz title<input id="q-title" required placeholder="Quiz title"></label><label>Time limit (minutes)<input id="q-time" type="number" min="1" max="300" value="15"></label><button class="btn primary">Create draft quiz</button></form><div id="quiz-msg"></div><h2 class="subheading">Existing quizzes</h2><div class="manage-list">${(quizzes||[]).map(q=>`<article class="quiz-admin-item"><div><b>${esc(q.title)}</b><small>${esc(q.lessons?.subjects?.name||"Subject")} · ${esc(q.lessons?.title||"Lesson")} · ${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="${q.id}">Edit</button><button class="text-btn" data-delete-quiz="${q.id}">Delete</button><button class="text-btn" data-pub-quiz="${q.id}" data-value="${!q.is_published}">${q.is_published?"Unpublish":"Publish"}</button></article>`).join("")}</div><div id="question-editor"></div>`;
- const {data:lessons}=await supabase.from("lessons").select("id,title,subjects(name)").order("title");$("#q-lesson").innerHTML=options((lessons||[]).map(l=>({id:l.id,name:`${l.subjects?.name||"Subject"} — ${l.title}`})));
- $("#quiz-create").onsubmit=async e=>{e.preventDefault();try{const {data:createdQuiz,error}=await supabase.from("quizzes").insert({lesson_id:$("#q-lesson").value,title:$("#q-title").value.trim(),duration_minutes:Number($("#q-time").value)}).select("id").single();if(error)throw error;await quizTab();await questionEditor(createdQuiz.id);}catch(x){msg($("#quiz-msg"),x.message,true)}};
- $$("[data-pub-quiz]").forEach(b=>b.onclick=async()=>{const {error}=await supabase.from("quizzes").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubQuiz);if(error)toast(error.message,"error");else quizTab();});
- $$("[data-open-quiz]").forEach(b=>b.onclick=()=>questionEditor(b.dataset.openQuiz));
- $$("[data-edit-quiz]").forEach(b=>b.onclick=async()=>{const q=(quizzes||[]).find(x=>x.id===b.dataset.editQuiz);if(!q)return;const title=await uiPrompt("Quiz title",q.title);if(title===null)return;const duration=await uiPrompt("Time limit in minutes",String(q.duration_minutes));if(duration===null)return;const n=Number(duration);if(!title.trim()||!Number.isInteger(n)||n<1||n>300)return toast("Please enter a quiz title and a time limit between 1 and 300 minutes.","error");const {error}=await supabase.from("quizzes").update({title:title.trim(),duration_minutes:n}).eq("id",q.id);if(error)toast(error.message,"error");else quizTab();});
- $$("[data-delete-quiz]").forEach(b=>b.onclick=async()=>{if(!(await uiConfirm("This will permanently delete the quiz, its questions and all student attempts/results. This cannot be undone.",{danger:true})))return;const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);if(error)toast(error.message,"error");else quizTab();});
+ const c=$("#admin-content");
+ const {data:quizzes,error}=await supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(name,grade_id,grades(name),subject_streams(name)))").order("created_at",{ascending:true});
+ if(error)return msg(c,error.message,true);
+ const [{data:subjects,error:se},{data:grades,error:ge}]=await Promise.all([
+  supabase.from("subjects").select("id,name,grade_id,grades(name),subject_streams(name)").eq("is_active",true).order("name"),
+  supabase.from("grades").select("id,name").eq("is_active",true).order("sort_order").order("name")
+ ]);
+ if(se)return msg(c,se.message,true);
+ if(ge)return msg(c,ge.message,true);
+ const subjectRows=subjects||[],gradeRows=grades||[],quizRows=quizzes||[];
+ c.innerHTML=`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
+ <form id="quiz-create" class="admin-form wide">
+  <label>1. Subject<select id="q-subject" required>${options(subjectRows.map(s=>({id:s.id,name:`${s.name}${s.subject_streams?.name&&s.subject_streams.name!=="Existing subjects"?" · "+s.subject_streams.name:""} · ${s.grades?.name||"Grade not set"}`})),"","Choose subject")}</select></label>
+  <label>2. Grade<select id="q-grade" required disabled><option value="">Choose subject first</option></select></label>
+  <label>3. Lesson<select id="q-lesson" required disabled><option value="">Choose subject and grade first</option></select></label>
+  <label>New Quiz Title<input id="q-title" required placeholder="Enter quiz title" disabled></label>
+  <label>Time limit (minutes)<input id="q-time" type="number" min="1" max="300" value="15" disabled></label>
+  <button class="btn primary" id="q-create-btn" disabled>Create draft quiz</button>
+ </form>
+ <div id="quiz-msg"></div>
+ <section id="lesson-quizzes"><h2 class="subheading">Existing quizzes</h2><p class="muted">Select a subject, grade and lesson to view quizzes for that lesson.</p><div class="manage-list" id="q-existing-list"></div></section>
+ <div id="question-editor"></div>`;
+ const subjectSelect=$("#q-subject"),gradeSelect=$("#q-grade"),lessonSelect=$("#q-lesson"),titleInput=$("#q-title"),timeInput=$("#q-time"),createButton=$("#q-create-btn"),existingList=$("#q-existing-list");
+ let selectedSubject=null;
+ function resetExisting(message="Select a lesson to view its existing quizzes."){
+  existingList.innerHTML=`<p class="muted">${esc(message)}</p>`;
+ }
+ function bindQuizActions(){
+  $$("[data-pub-quiz]",existingList).forEach(b=>b.onclick=async()=>{
+   const {error}=await supabase.from("quizzes").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubQuiz);
+   if(error)toast(error.message,"error");else await refreshExistingQuizzes();
+  });
+  $$("[data-open-quiz]",existingList).forEach(b=>b.onclick=()=>questionEditor(b.dataset.openQuiz));
+  $$("[data-edit-quiz]",existingList).forEach(b=>b.onclick=async()=>{
+   const q=quizRows.find(x=>x.id===b.dataset.editQuiz);if(!q)return;
+   const title=await uiPrompt("Quiz title",q.title);if(title===null)return;
+   const duration=await uiPrompt("Time limit in minutes",String(q.duration_minutes));if(duration===null)return;
+   const n=Number(duration);
+   if(!title.trim()||!Number.isInteger(n)||n<1||n>300)return toast("Please enter a quiz title and a time limit between 1 and 300 minutes.","error");
+   const {error}=await supabase.from("quizzes").update({title:title.trim(),duration_minutes:n}).eq("id",q.id);
+   if(error)toast(error.message,"error");else{const index=quizRows.findIndex(x=>x.id===q.id);if(index>=0){quizRows[index].title=title.trim();quizRows[index].duration_minutes=n;}await refreshExistingQuizzes();}
+  });
+  $$("[data-delete-quiz]",existingList).forEach(b=>b.onclick=async()=>{
+   if(!(await uiConfirm("This will permanently delete the quiz, its questions and all student attempts/results. This cannot be undone.",{danger:true})))return;
+   const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);
+   if(error)toast(error.message,"error");else{const index=quizRows.findIndex(x=>x.id===b.dataset.deleteQuiz);if(index>=0)quizRows.splice(index,1);await refreshExistingQuizzes();}
+  });
+ }
+ async function refreshExistingQuizzes(){
+  const lessonId=lessonSelect.value;
+  if(!lessonId){resetExisting();return;}
+  const list=quizRows.filter(q=>q.lesson_id===lessonId);
+  existingList.innerHTML=list.length?list.map(q=>`<article class="quiz-admin-item"><div><b>${esc(q.title)}</b><small>${esc(q.lessons?.subjects?.name||"Subject")} · ${esc(q.lessons?.title||"Lesson")} · ${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="${q.id}">Edit</button><button class="text-btn" data-delete-quiz="${q.id}">Delete</button><button class="text-btn" data-pub-quiz="${q.id}" data-value="${!q.is_published}">${q.is_published?"Unpublish":"Publish"}</button></article>`).join(""):'<p class="muted">No quizzes have been created for this lesson yet.</p>';
+  bindQuizActions();
+ }
+ subjectSelect.onchange=()=>{
+  selectedSubject=subjectRows.find(s=>s.id===subjectSelect.value)||null;
+  gradeSelect.innerHTML=options(selectedSubject?[{id:selectedSubject.grade_id,name:gradeRows.find(g=>g.id===selectedSubject.grade_id)?.name||selectedSubject.grades?.name||"Selected grade"}]:[],"","Choose grade");
+  gradeSelect.disabled=!selectedSubject;
+  lessonSelect.innerHTML='<option value="">Choose grade first</option>';lessonSelect.disabled=true;
+  titleInput.disabled=true;timeInput.disabled=true;createButton.disabled=true;resetExisting();
+ };
+ gradeSelect.onchange=async()=>{
+  lessonSelect.innerHTML='<option value="">Loading lessons…</option>';lessonSelect.disabled=true;
+  titleInput.disabled=true;timeInput.disabled=true;createButton.disabled=true;resetExisting();
+  if(!selectedSubject||gradeSelect.value!==selectedSubject.grade_id){lessonSelect.innerHTML='<option value="">No lessons for this selection</option>';return;}
+  const {data:lessons,error}=await supabase.from("lessons").select("id,title").eq("subject_id",selectedSubject.id).order("sort_order").order("title");
+  if(error){lessonSelect.innerHTML='<option value="">Unable to load lessons</option>';return msg($("#quiz-msg"),error.message,true);}
+  lessonSelect.innerHTML=options((lessons||[]).map(l=>({id:l.id,name:l.title})),"","Choose lesson");
+  lessonSelect.disabled=!(lessons||[]).length;
+  if(!(lessons||[]).length)lessonSelect.innerHTML='<option value="">No lessons available for this subject and grade</option>';
+ };
+ lessonSelect.onchange=async()=>{
+  const enabled=Boolean(lessonSelect.value);
+  titleInput.disabled=!enabled;timeInput.disabled=!enabled;createButton.disabled=!enabled;
+  resetExisting();await refreshExistingQuizzes();
+ };
+ $("#quiz-create").onsubmit=async e=>{
+  e.preventDefault();
+  if(!selectedSubject||gradeSelect.value!==selectedSubject.grade_id||!lessonSelect.value)return;
+  createButton.disabled=true;
+  try{
+   const {data:createdQuiz,error}=await supabase.from("quizzes").insert({lesson_id:lessonSelect.value,title:titleInput.value.trim(),duration_minutes:Number(timeInput.value)}).select("id").single();
+   if(error)throw error;
+   const newQuiz={id:createdQuiz.id,lesson_id:lessonSelect.value,title:titleInput.value.trim(),duration_minutes:Number(timeInput.value),is_published:false,lessons:{title:lessonSelect.options[lessonSelect.selectedIndex]?.textContent,subjects:{name:selectedSubject.name}}};
+   quizRows.push(newQuiz);titleInput.value="";
+   await refreshExistingQuizzes();
+   toast("Quiz created successfully. You can now add questions.");
+   await questionEditor(createdQuiz.id);
+  }catch(x){msg($("#quiz-msg"),x.message,true);}
+  finally{createButton.disabled=!lessonSelect.value;}
+ };
+ resetExisting();
 }
 async function questionEditor(id){
  const box=$("#question-editor");
