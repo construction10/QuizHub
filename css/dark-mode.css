@@ -298,3 +298,103 @@ html[data-theme="dark"] .qh-no-quizzes{background:linear-gradient(135deg,#26365a
 html[data-theme="dark"] .qh-no-quizzes-icon{background:#394a78!important;color:#e5eaff!important}
 html[data-theme="dark"] .qh-no-quizzes strong{color:#f4f6ff!important}
 html[data-theme="dark"] .qh-no-quizzes>span:last-child{color:#c5d0e8!important}
+
+
+/* Loading states, announcement popups and student footer — dark-mode polish. */
+html[data-theme="dark"] body :is(.loading,.student-drawer-loading) {
+  color:#aab7cc!important;
+}
+html[data-theme="dark"] body .student-drawer-loading strong {
+  color:#f0f4ff!important;
+}
+html[data-theme="dark"] body .student-drawer-spinner {
+  border-color:#3a4962!important;
+  border-top-color:#8b9cff!important;
+}
+html[data-theme="dark"] body .qh-subject-loading {
+  color:#f0f4ff!important;
+  background:linear-gradient(135deg,#202d46 0%,#292642 100%)!important;
+  border-color:#3b4b6b!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.22)!important;
+}
+html[data-theme="dark"] body .qh-subject-loading strong {
+  color:#f0f4ff!important;
+}
+html[data-theme="dark"] body .qh-subject-loading-copy {
+  color:#b4c0d6!important;
+}
+html[data-theme="dark"] body .qh-subject-loading-spinner {
+  border-color:#3a4962!important;
+  border-top-color:#9aaaff!important;
+}
+html[data-theme="dark"] body .qh-subject-loading-track {
+  background:#35415a!important;
+}
+html[data-theme="dark"] body .qh-subject-loading-track span {
+  background:linear-gradient(90deg,#8496ff,#b09aff)!important;
+}
+
+/* Announcement and welcome popup surfaces. */
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) {
+  color:#e7ecf8!important;
+  background:#1b2638!important;
+  border-color:#3a4962!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.58)!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) .site-popup-brand {
+  color:#f0f4ff!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) .site-popup-kicker-label {
+  color:#aebcff!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) h2 {
+  color:#f3f6ff!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) .site-popup-message {
+  color:#c3cee2!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) .site-popup-message strong {
+  color:#ffffff!important;
+}
+html[data-theme="dark"] body .site-popup-card:not(.quizhub-ad-card) .site-popup-close {
+  color:#e7ecf8!important;
+  background:#293750!important;
+}
+
+/* Student dashboard footer. */
+html[data-theme="dark"] body .qh-footer-inner {
+  color:#e7ecf8!important;
+  background:linear-gradient(135deg,#1b2638 0%,#202b40 100%)!important;
+  border-color:#3a4962!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+html[data-theme="dark"] body .qh-footer-inner:before {
+  color:#f0f4ff!important;
+}
+html[data-theme="dark"] body .qh-footer-contact-title {
+  color:#aebcff!important;
+}
+html[data-theme="dark"] body .qh-footer-link {
+  color:#bdc8ff!important;
+  background:#26344a!important;
+  border-color:#40516e!important;
+}
+html[data-theme="dark"] body .qh-footer-link:hover {
+  color:#ffffff!important;
+  background:#303f5c!important;
+  border-color:#7185d8!important;
+}
+html[data-theme="dark"] body .qh-footer-credit {
+  border-color:#3a4962!important;
+}
+html[data-theme="dark"] body .qh-footer-dev-mark {
+  color:#d5def0!important;
+  background:#293750!important;
+  border-color:#465675!important;
+}
+html[data-theme="dark"] body .qh-footer-credit-text span {
+  color:#aab7cc!important;
+}
+html[data-theme="dark"] body .qh-footer-credit strong {
+  color:#f0f4ff!important;
+}
