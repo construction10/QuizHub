@@ -932,37 +932,62 @@ async function structureTab(){
 
 async function toggleRow(table,id,value,column="is_active"){const {error}=await supabase.from(table).update({[column]:value}).eq("id",id);if(error)toast(error.message,"error");else structureTab();}
 async function quizTab(){
- const c=$("#admin-content");
- const {data:quizzes,error}=await supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(name,grade_id,grades(name),subject_streams(name)))").order("created_at",{ascending:true});
- if(error)return msg(c,error.message,true);
- const [{data:subjects,error:se},{data:grades,error:ge}]=await Promise.all([
-  supabase.from("subjects").select("id,name,grade_id,grades(name),subject_streams(name)").eq("is_active",true).order("name"),
-  supabase.from("grades").select("id,name").eq("is_active",true).order("sort_order").order("name")
+ const c=$("#admin-content");if(!c)return;
+ const stateKey="quizhub_admin_quiz_builder_selection_v2";
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(stateKey)||"{}")||{};}catch{saved={};}
+ const [{data:levels,error:levelError},{data:grades,error:gradeError},{data:streams,error:streamError},{data:subjects,error:subjectError},{data:quizzes,error:quizError}]=await Promise.all([
+  supabase.from("education_levels").select("id,code").order("code"),
+  supabase.from("grades").select("id,name,level_id").eq("is_active",true).order("sort_order").order("name"),
+  supabase.from("subject_streams").select("id,name,grade_id,is_active").eq("is_active",true).order("name"),
+  supabase.from("subjects").select("id,name,grade_id,stream_id,is_active").eq("is_active",true).order("name"),
+  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true})
  ]);
- if(se)return msg(c,se.message,true);
- if(ge)return msg(c,ge.message,true);
- const subjectRows=subjects||[],gradeRows=grades||[],quizRows=quizzes||[];
- c.innerHTML=`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
+ const failed=[levelError,gradeError,streamError,subjectError,quizError].find(Boolean);
+ if(failed)return msg(c,failed.message,true);
+ const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[];
+ const levelId=code=>levelRows.find(x=>x.code===code)?.id||"";
+ const streamNames=[...new Set(streamRows.map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ c.innerHTML=\`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
  <form id="quiz-create" class="admin-form wide">
-  <label>1. Subject<select id="q-subject" required>${options(subjectRows.map(s=>({id:s.id,name:`${s.name}${s.subject_streams?.name&&s.subject_streams.name!=="Existing subjects"?" · "+s.subject_streams.name:""} · ${s.grades?.name||"Grade not set"}`})),"","Choose subject")}</select></label>
-  <label>2. Grade<select id="q-grade" required disabled><option value="">Choose subject first</option></select></label>
-  <label>3. Lesson<select id="q-lesson" required disabled><option value="">Choose subject and grade first</option></select></label>
+  <label>1. Section<select id="q-section" required>\${options([{id:"O/L",name:"O/L"},{id:"A/L",name:"A/L"}],saved.section||"","Choose section")}</select></label>
+  <label id="q-stream-wrap" class="hidden">2. A/L Stream<select id="q-stream"><option value="">Choose stream</option>\${streamNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")}</select></label>
+  <label id="q-grade-wrap"> \${saved.section==="A/L"?"3.":"2."} Grade<select id="q-grade" required disabled><option value="">Choose section first</option></select></label>
+  <label id="q-subject-wrap"> \${saved.section==="A/L"?"4.":"3."} Subject<select id="q-subject" required disabled><option value="">Choose grade first</option></select></label>
+  <label id="q-lesson-wrap"> \${saved.section==="A/L"?"5.":"4."} Lesson<select id="q-lesson" required disabled><option value="">Choose subject first</option></select></label>
   <label>New Quiz Title<input id="q-title" required placeholder="Enter quiz title" disabled></label>
   <label>Time limit (minutes)<input id="q-time" type="number" min="1" max="300" value="15" disabled></label>
   <button class="btn primary" id="q-create-btn" disabled>Create draft quiz</button>
  </form>
  <div id="quiz-msg"></div>
- <section id="lesson-quizzes"><h2 class="subheading">Existing quizzes</h2><p class="muted">Select a subject, grade and lesson to view quizzes for that lesson.</p><div class="manage-list" id="q-existing-list"></div></section>
- <div id="question-editor"></div>`;
- const subjectSelect=$("#q-subject"),gradeSelect=$("#q-grade"),lessonSelect=$("#q-lesson"),titleInput=$("#q-title"),timeInput=$("#q-time"),createButton=$("#q-create-btn"),existingList=$("#q-existing-list");
- let selectedSubject=null;
- function resetExisting(message="Select a lesson to view its existing quizzes."){
-  existingList.innerHTML=`<p class="muted">${esc(message)}</p>`;
+ <section id="lesson-quizzes"><h2 class="subheading">Existing quizzes</h2><p class="muted">Choose a section to view its quizzes. The list will narrow as you select a stream, grade, subject and lesson.</p><div class="manage-list" id="q-existing-list"></div></section>
+ <div id="question-editor"></div>\`;
+ const sectionSelect=$("#q-section"),streamSelect=$("#q-stream"),streamWrap=$("#q-stream-wrap"),gradeSelect=$("#q-grade"),subjectSelect=$("#q-subject"),lessonSelect=$("#q-lesson");
+ const titleInput=$("#q-title"),timeInput=$("#q-time"),createButton=$("#q-create-btn"),existingList=$("#q-existing-list");
+ const persist=()=>{try{localStorage.setItem(stateKey,JSON.stringify({section:sectionSelect.value,stream:streamSelect.value,grade:gradeSelect.value,subject:subjectSelect.value,lesson:lessonSelect.value}));}catch{}};
+ const selectedLevel=()=>levelId(sectionSelect.value);
+ const selectedStreamRow=()=>streamRows.find(x=>x.name===streamSelect.value&&x.grade_id===gradeSelect.value);
+ const selectedSubject=()=>subjectRows.find(x=>x.id===subjectSelect.value)||null;
+ function setOptions(select,rows,placeholder,keep=""){
+  select.innerHTML=options(rows.map(x=>({id:x.id,name:x.name})),keep,placeholder);
+ }
+ function resetExisting(message="Choose a section to view existing quizzes."){
+  existingList.innerHTML='<p class="muted">'+esc(message)+'</p>';
+ }
+ function currentQuizFilter(q){
+  const section=sectionSelect.value,subject=q.lessons?.subjects;
+  if(!section||!subject)return false;
+  if(subject.grades?.level_id!==selectedLevel())return false;
+  if(section==="A/L"&&streamSelect.value&&subject.subject_streams?.name!==streamSelect.value)return false;
+  if(gradeSelect.value&&subject.grade_id!==gradeSelect.value)return false;
+  if(subjectSelect.value&&subject.id!==subjectSelect.value)return false;
+  if(lessonSelect.value&&q.lesson_id!==lessonSelect.value)return false;
+  return true;
  }
  function bindQuizActions(){
   $$("[data-pub-quiz]",existingList).forEach(b=>b.onclick=async()=>{
    const {error}=await supabase.from("quizzes").update({is_published:b.dataset.value==="true"}).eq("id",b.dataset.pubQuiz);
-   if(error)toast(error.message,"error");else await refreshExistingQuizzes();
+   if(error)toast(error.message,"error");else{const q=quizRows.find(x=>x.id===b.dataset.pubQuiz);if(q)q.is_published=b.dataset.value==="true";renderExistingQuizzes();}
   });
   $$("[data-open-quiz]",existingList).forEach(b=>b.onclick=()=>questionEditor(b.dataset.openQuiz));
   $$("[data-edit-quiz]",existingList).forEach(b=>b.onclick=async()=>{
@@ -972,59 +997,104 @@ async function quizTab(){
    const n=Number(duration);
    if(!title.trim()||!Number.isInteger(n)||n<1||n>300)return toast("Please enter a quiz title and a time limit between 1 and 300 minutes.","error");
    const {error}=await supabase.from("quizzes").update({title:title.trim(),duration_minutes:n}).eq("id",q.id);
-   if(error)toast(error.message,"error");else{const index=quizRows.findIndex(x=>x.id===q.id);if(index>=0){quizRows[index].title=title.trim();quizRows[index].duration_minutes=n;}await refreshExistingQuizzes();}
+   if(error)toast(error.message,"error");else{q.title=title.trim();q.duration_minutes=n;renderExistingQuizzes();}
   });
   $$("[data-delete-quiz]",existingList).forEach(b=>b.onclick=async()=>{
    if(!(await uiConfirm("This will permanently delete the quiz, its questions and all student attempts/results. This cannot be undone.",{danger:true})))return;
    const {error}=await supabase.from("quizzes").delete().eq("id",b.dataset.deleteQuiz);
-   if(error)toast(error.message,"error");else{const index=quizRows.findIndex(x=>x.id===b.dataset.deleteQuiz);if(index>=0)quizRows.splice(index,1);await refreshExistingQuizzes();}
+   if(error)toast(error.message,"error");else{const index=quizRows.findIndex(x=>x.id===b.dataset.deleteQuiz);if(index>=0)quizRows.splice(index,1);renderExistingQuizzes();}
   });
  }
- async function refreshExistingQuizzes(){
-  const lessonId=lessonSelect.value;
-  if(!lessonId){resetExisting();return;}
-  const list=quizRows.filter(q=>q.lesson_id===lessonId);
-  existingList.innerHTML=list.length?list.map(q=>`<article class="quiz-admin-item"><div><b>${esc(q.title)}</b><small>${esc(q.lessons?.subjects?.name||"Subject")} · ${esc(q.lessons?.title||"Lesson")} · ${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="${q.id}">Edit</button><button class="text-btn" data-delete-quiz="${q.id}">Delete</button><button class="text-btn" data-pub-quiz="${q.id}" data-value="${!q.is_published}">${q.is_published?"Unpublish":"Publish"}</button></article>`).join(""):'<p class="muted">No quizzes have been created for this lesson yet.</p>';
+ function renderExistingQuizzes(){
+  if(!sectionSelect.value){resetExisting();return;}
+  const list=quizRows.filter(currentQuizFilter);
+  const scope=lessonSelect.value?"this lesson":subjectSelect.value?"this subject":gradeSelect.value?"this grade":sectionSelect.value==="A/L"&&streamSelect.value?"this A/L stream":sectionSelect.value+" section";
+  existingList.innerHTML=list.length?'<p class="muted">'+list.length+' quiz'+(list.length===1?"":"zes")+' in '+esc(scope)+'.</p>'+list.map(q=>\`<article class="quiz-admin-item"><div><b>\${esc(q.title)}</b><small>\${esc(q.lessons?.subjects?.name||"Subject")} · \${esc(q.lessons?.title||"Lesson")} · \${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="\${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="\${q.id}">Edit</button><button class="text-btn" data-delete-quiz="\${q.id}">Delete</button><button class="text-btn" data-pub-quiz="\${q.id}" data-value="\${!q.is_published}">\${q.is_published?"Unpublish":"Publish"}</button></article>\`).join(""):'<p class="muted">No quizzes have been created for this selection yet.</p>';
   bindQuizActions();
  }
- subjectSelect.onchange=()=>{
-  selectedSubject=subjectRows.find(s=>s.id===subjectSelect.value)||null;
-  gradeSelect.innerHTML=options(selectedSubject?[{id:selectedSubject.grade_id,name:gradeRows.find(g=>g.id===selectedSubject.grade_id)?.name||selectedSubject.grades?.name||"Selected grade"}]:[],"","Choose grade");
-  gradeSelect.disabled=!selectedSubject;
-  lessonSelect.innerHTML='<option value="">Choose grade first</option>';lessonSelect.disabled=true;
-  titleInput.disabled=true;timeInput.disabled=true;createButton.disabled=true;resetExisting();
- };
- gradeSelect.onchange=async()=>{
-  lessonSelect.innerHTML='<option value="">Loading lessons…</option>';lessonSelect.disabled=true;
-  titleInput.disabled=true;timeInput.disabled=true;createButton.disabled=true;resetExisting();
-  if(!selectedSubject||gradeSelect.value!==selectedSubject.grade_id){lessonSelect.innerHTML='<option value="">No lessons for this selection</option>';return;}
-  const {data:lessons,error}=await supabase.from("lessons").select("id,title").eq("subject_id",selectedSubject.id).order("sort_order").order("title");
-  if(error){lessonSelect.innerHTML='<option value="">Unable to load lessons</option>';return msg($("#quiz-msg"),error.message,true);}
-  lessonSelect.innerHTML=options((lessons||[]).map(l=>({id:l.id,name:l.title})),"","Choose lesson");
-  lessonSelect.disabled=!(lessons||[]).length;
-  if(!(lessons||[]).length)lessonSelect.innerHTML='<option value="">No lessons available for this subject and grade</option>';
- };
- lessonSelect.onchange=async()=>{
-  const enabled=Boolean(lessonSelect.value);
+ async function loadGrades(keep=""){
+  const section=sectionSelect.value;
+  let rows=[];
+  if(section==="O/L")rows=gradeRows.filter(g=>g.level_id===levelId("O/L"));
+  else if(section==="A/L"&&streamSelect.value){
+   const allowed=new Set(streamRows.filter(s=>s.name===streamSelect.value).map(s=>s.grade_id));
+   rows=gradeRows.filter(g=>g.level_id===levelId("A/L")&&allowed.has(g.id));
+  }
+  setOptions(gradeSelect,rows,"Choose grade",keep);
+  gradeSelect.disabled=!rows.length;
+  if(!rows.length)gradeSelect.innerHTML='<option value="">'+(section==="A/L"&&!streamSelect.value?"Choose stream first":"No grades available")+'</option>';
+ }
+ async function loadSubjects(keep=""){
+  const gradeId=gradeSelect.value,section=sectionSelect.value;
+  let rows=[];
+  if(gradeId){
+   if(section==="O/L")rows=subjectRows.filter(s=>s.grade_id===gradeId&&!s.stream_id);
+   else{const stream=selectedStreamRow();if(stream)rows=subjectRows.filter(s=>s.grade_id===gradeId&&s.stream_id===stream.id);}
+  }
+  setOptions(subjectSelect,rows,"Choose subject",keep);
+  subjectSelect.disabled=!rows.length;
+  if(!rows.length)subjectSelect.innerHTML='<option value="">'+(gradeId?"No subjects created for this selection":"Choose grade first")+'</option>';
+ }
+ async function loadLessons(keep=""){
+  const subject=selectedSubject();
+  const {data,error}=subject?await supabase.from("lessons").select("id,title").eq("subject_id",subject.id).order("sort_order").order("title"):{data:[],error:null};
+  if(error){lessonSelect.innerHTML='<option value="">Unable to load lessons</option>';msg($("#quiz-msg"),error.message,true);return;}
+  setOptions(lessonSelect,(data||[]).map(x=>({id:x.id,name:x.title})),"Choose lesson",keep);
+  lessonSelect.disabled=!(data||[]).length;
+  if(!(data||[]).length)lessonSelect.innerHTML='<option value="">No lessons available for this subject</option>';
+ }
+ function updateCreateAvailability(){
+  const enabled=Boolean(sectionSelect.value&&gradeSelect.value&&subjectSelect.value&&lessonSelect.value);
   titleInput.disabled=!enabled;timeInput.disabled=!enabled;createButton.disabled=!enabled;
-  resetExisting();await refreshExistingQuizzes();
- };
+ }
+ async function onSectionChange(keep={}) {
+  const isAL=sectionSelect.value==="A/L";
+  streamWrap.classList.toggle("hidden",!isAL);
+  streamSelect.required=isAL;
+  if(!isAL)streamSelect.value="";
+  if(isAL&&keep.stream&&streamNames.includes(keep.stream))streamSelect.value=keep.stream;
+  await loadGrades(keep.grade||"");
+  if(keep.grade&&gradeSelect.value===keep.grade){
+   await loadSubjects(keep.subject||"");
+   if(keep.subject&&subjectSelect.value===keep.subject)await loadLessons(keep.lesson||"");
+  }else{subjectSelect.innerHTML='<option value="">Choose grade first</option>';subjectSelect.disabled=true;lessonSelect.innerHTML='<option value="">Choose subject first</option>';lessonSelect.disabled=true;}
+  updateCreateAvailability();persist();renderExistingQuizzes();
+ }
+ sectionSelect.onchange=async()=>{streamSelect.value="";gradeSelect.value="";subjectSelect.value="";lessonSelect.value="";await onSectionChange();};
+ streamSelect.onchange=async()=>{gradeSelect.value="";subjectSelect.value="";lessonSelect.value="";await loadGrades();subjectSelect.innerHTML='<option value="">Choose grade first</option>';subjectSelect.disabled=true;lessonSelect.innerHTML='<option value="">Choose subject first</option>';lessonSelect.disabled=true;updateCreateAvailability();persist();renderExistingQuizzes();};
+ gradeSelect.onchange=async()=>{subjectSelect.value="";lessonSelect.value="";await loadSubjects();lessonSelect.innerHTML='<option value="">Choose subject first</option>';lessonSelect.disabled=true;updateCreateAvailability();persist();renderExistingQuizzes();};
+ subjectSelect.onchange=async()=>{lessonSelect.value="";await loadLessons();updateCreateAvailability();persist();renderExistingQuizzes();};
+ lessonSelect.onchange=()=>{updateCreateAvailability();persist();renderExistingQuizzes();};
  $("#quiz-create").onsubmit=async e=>{
   e.preventDefault();
-  if(!selectedSubject||gradeSelect.value!==selectedSubject.grade_id||!lessonSelect.value)return;
+  if(!sectionSelect.value||!gradeSelect.value||!selectedSubject()||!lessonSelect.value)return;
+  if(sectionSelect.value==="A/L"&&!selectedStreamRow())return toast("Please choose a valid A/L stream and grade.","error");
   createButton.disabled=true;
   try{
    const {data:createdQuiz,error}=await supabase.from("quizzes").insert({lesson_id:lessonSelect.value,title:titleInput.value.trim(),duration_minutes:Number(timeInput.value)}).select("id").single();
    if(error)throw error;
-   const newQuiz={id:createdQuiz.id,lesson_id:lessonSelect.value,title:titleInput.value.trim(),duration_minutes:Number(timeInput.value),is_published:false,lessons:{title:lessonSelect.options[lessonSelect.selectedIndex]?.textContent,subjects:{name:selectedSubject.name}}};
-   quizRows.push(newQuiz);titleInput.value="";
-   await refreshExistingQuizzes();
+   const subject=selectedSubject(),lessonName=lessonSelect.options[lessonSelect.selectedIndex]?.textContent||"Lesson";
+   quizRows.push({id:createdQuiz.id,lesson_id:lessonSelect.value,title:titleInput.value.trim(),duration_minutes:Number(timeInput.value),is_published:false,lessons:{title:lessonName,subjects:{id:subject.id,name:subject.name,grade_id:subject.grade_id,stream_id:subject.stream_id,grades:{level_id:selectedLevel()},subject_streams:{name:sectionSelect.value==="A/L"?streamSelect.value:null}}}});
+   titleInput.value="";renderExistingQuizzes();persist();
    toast("Quiz created successfully. You can now add questions.");
    await questionEditor(createdQuiz.id);
   }catch(x){msg($("#quiz-msg"),x.message,true);}
-  finally{createButton.disabled=!lessonSelect.value;}
+  finally{updateCreateAvailability();}
  };
  resetExisting();
+ // Restore the last valid selection in order. Invalid/deactivated choices are safely skipped.
+ if(saved.section==="O/L"||saved.section==="A/L"){
+  sectionSelect.value=saved.section;
+  await onSectionChange(saved);
+  if(saved.section==="A/L"&&saved.stream&&streamSelect.value===saved.stream){
+   // onSectionChange has already populated the grade options for this stream.
+  }
+  if(saved.grade&&gradeSelect.value===saved.grade){
+   await loadSubjects(saved.subject||"");
+   if(saved.subject&&subjectSelect.value===saved.subject)await loadLessons(saved.lesson||"");
+  }
+  updateCreateAvailability();persist();renderExistingQuizzes();
+ }
 }
 async function questionEditor(id){
  const box=$("#question-editor");
