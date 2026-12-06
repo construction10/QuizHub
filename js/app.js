@@ -949,20 +949,20 @@ async function quizTab(){
  const levelId=code=>levelRows.find(x=>x.code===code)?.id||"";
  const alGradeIds=new Set(gradeRows.filter(g=>g.level_id===levelId("A/L")).map(g=>g.id));
  const streamNames=[...new Set(streamRows.filter(x=>alGradeIds.has(x.grade_id)).map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- c.innerHTML=\`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
+ c.innerHTML=`<span class="eyebrow">QUIZ BUILDER</span><h2>Create a quiz</h2>
  <form id="quiz-create" class="admin-form wide">
-  <label>1. Section<select id="q-section" required>\${options([{id:"O/L",name:"O/L"},{id:"A/L",name:"A/L"}],saved.section||"","Choose section")}</select></label>
-  <label id="q-stream-wrap" class="hidden">2. A/L Stream<select id="q-stream"><option value="">Choose stream</option>\${streamNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")}</select></label>
-  <label id="q-grade-wrap"> \${saved.section==="A/L"?"3.":"2."} Grade<select id="q-grade" required disabled><option value="">Choose section first</option></select></label>
-  <label id="q-subject-wrap"> \${saved.section==="A/L"?"4.":"3."} Subject<select id="q-subject" required disabled><option value="">Choose grade first</option></select></label>
-  <label id="q-lesson-wrap"> \${saved.section==="A/L"?"5.":"4."} Lesson<select id="q-lesson" required disabled><option value="">Choose subject first</option></select></label>
+  <label>1. Section<select id="q-section" required>${options([{id:"O/L",name:"O/L"},{id:"A/L",name:"A/L"}],saved.section||"","Choose section")}</select></label>
+  <label id="q-stream-wrap" class="hidden">2. A/L Stream<select id="q-stream"><option value="">Choose stream</option>${streamNames.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("")}</select></label>
+  <label id="q-grade-wrap"> ${saved.section==="A/L"?"3.":"2."} Grade<select id="q-grade" required disabled><option value="">Choose section first</option></select></label>
+  <label id="q-subject-wrap"> ${saved.section==="A/L"?"4.":"3."} Subject<select id="q-subject" required disabled><option value="">Choose grade first</option></select></label>
+  <label id="q-lesson-wrap"> ${saved.section==="A/L"?"5.":"4."} Lesson<select id="q-lesson" required disabled><option value="">Choose subject first</option></select></label>
   <label>New Quiz Title<input id="q-title" required placeholder="Enter quiz title" disabled></label>
   <label>Time limit (minutes)<input id="q-time" type="number" min="1" max="300" value="15" disabled></label>
   <button class="btn primary" id="q-create-btn" disabled>Create draft quiz</button>
  </form>
  <div id="quiz-msg"></div>
  <section id="lesson-quizzes"><h2 class="subheading">Existing quizzes</h2><p class="muted">Choose a section to view its quizzes. The list will narrow as you select a stream, grade, subject and lesson.</p><div class="manage-list" id="q-existing-list"></div></section>
- <div id="question-editor"></div>\`;
+ <div id="question-editor"></div>`;
  const sectionSelect=$("#q-section"),streamSelect=$("#q-stream"),streamWrap=$("#q-stream-wrap"),gradeSelect=$("#q-grade"),subjectSelect=$("#q-subject"),lessonSelect=$("#q-lesson");
  const titleInput=$("#q-title"),timeInput=$("#q-time"),createButton=$("#q-create-btn"),existingList=$("#q-existing-list");
  const persist=()=>{try{localStorage.setItem(stateKey,JSON.stringify({section:sectionSelect.value,stream:streamSelect.value,grade:gradeSelect.value,subject:subjectSelect.value,lesson:lessonSelect.value}));}catch{}};
@@ -1010,7 +1010,7 @@ async function quizTab(){
   if(!sectionSelect.value){resetExisting();return;}
   const list=quizRows.filter(currentQuizFilter);
   const scope=lessonSelect.value?"this lesson":subjectSelect.value?"this subject":gradeSelect.value?"this grade":sectionSelect.value==="A/L"&&streamSelect.value?"this A/L stream":sectionSelect.value+" section";
-  existingList.innerHTML=list.length?'<p class="muted">'+list.length+' quiz'+(list.length===1?"":"zes")+' in '+esc(scope)+'.</p>'+list.map(q=>\`<article class="quiz-admin-item"><div><b>\${esc(q.title)}</b><small>\${esc(q.lessons?.subjects?.name||"Subject")} · \${esc(q.lessons?.title||"Lesson")} · \${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="\${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="\${q.id}">Edit</button><button class="text-btn" data-delete-quiz="\${q.id}">Delete</button><button class="text-btn" data-pub-quiz="\${q.id}" data-value="\${!q.is_published}">\${q.is_published?"Unpublish":"Publish"}</button></article>\`).join(""):'<p class="muted">No quizzes have been created for this selection yet.</p>';
+  existingList.innerHTML=list.length?'<p class="muted">'+list.length+' quiz'+(list.length===1?"":"zes")+' in '+esc(scope)+'.</p>'+list.map(q=>`<article class="quiz-admin-item"><div><b>${esc(q.title)}</b><small>${esc(q.lessons?.subjects?.name||"Subject")} · ${esc(q.lessons?.title||"Lesson")} · ${q.is_published?"Published":"Draft"}</small></div><button class="btn small ghost" data-open-quiz="${q.id}">Manage questions</button><button class="text-btn" data-edit-quiz="${q.id}">Edit</button><button class="text-btn" data-delete-quiz="${q.id}">Delete</button><button class="text-btn" data-pub-quiz="${q.id}" data-value="${!q.is_published}">${q.is_published?"Unpublish":"Publish"}</button></article>`).join(""):'<p class="muted">No quizzes have been created for this selection yet.</p>';
   bindQuizActions();
  }
  async function loadGrades(keep=""){
