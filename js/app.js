@@ -896,7 +896,7 @@ async function structureTab(){
  async function loadLessons(){
   try{
    if(!sub.value){$("#lesson-list").innerHTML="";return;}
-   const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("sort_order").order("created_at");
+   const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("is_published",{ascending:false}).order("sort_order").order("created_at");
    if(error)throw error;
    $("#lesson-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.title)} <small>${x.is_published?"Published":"Draft"}</small></span><div class="manage-actions"><button type="button" class="text-btn" data-edit-lesson="${x.id}">Edit</button><button type="button" class="text-btn" data-pub-lesson="${x.id}" data-value="${!x.is_published}">${x.is_published?"Unpublish":"Publish"}</button><button type="button" class="text-btn danger" data-delete-lesson="${x.id}" data-title="${esc(x.title)}">Delete</button></div></div>`).join("")||'<div class="empty">No lessons have been created for this subject yet.</div>';
    $$("[data-edit-lesson]").forEach(b=>b.onclick=async()=>{
