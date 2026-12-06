@@ -667,7 +667,7 @@ async function initStudent(){
    if(!subject){activeSubjectViewId="";return loadTree();}
    // Show the selected subject immediately while its lessons and quizzes load.
    $("#learning-tree").innerHTML=`<div class="subject-detail-view"><button type="button" class="btn ghost subject-back" data-subject-back>← All subjects</button><header class="subject-detail-heading"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(subject.name)}</h3><p>Choose a quiz to start learning.</p></header><div class="qh-subject-loading" role="status" aria-live="polite"><span class="qh-subject-loading-spinner" aria-hidden="true"></span><strong>Loading your quizzes</strong><span class="qh-subject-loading-copy">Getting lessons and quizzes ready for you…</span><span class="qh-subject-loading-track" aria-hidden="true"><span></span></span></div></div>`;
-   const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",subject.id).eq("is_published",true).order("sort_order");if(le)throw le;
+   const {data:ll,error:le}=await supabase.from("lessons").select("*").eq("subject_id",subject.id).eq("is_published",true).order("published_at",{ascending:true,nullsFirst:false}).order("created_at",{ascending:true});if(le)throw le;
    const lessonIds=(ll||[]).map(l=>l.id);let quizzesByLesson={};
    if(lessonIds.length){const {data:qq,error:qe}=await supabase.from("quizzes").select("*").in("lesson_id",lessonIds).eq("is_published",true).order("created_at",{ascending:true});if(qe)throw qe;for(const q of (qq||[])){(quizzesByLesson[q.lesson_id]??=[]).push(q);}}
     const quizIds=Object.values(quizzesByLesson).flat().map(q=>q.id);let completedQuizIds=new Set();if(quizIds.length){const {data:attempts,error:attemptError}=await supabase.from("quiz_attempts").select("quiz_id").eq("user_id",user.id).in("quiz_id",quizIds);if(attemptError)throw attemptError;completedQuizIds=new Set((attempts||[]).map(a=>a.quiz_id));}
@@ -896,7 +896,7 @@ async function structureTab(){
  async function loadLessons(){
   try{
    if(!sub.value){$("#lesson-list").innerHTML="";return;}
-   const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("is_published",{ascending:false}).order("sort_order").order("created_at");
+   const {data,error}=await supabase.from("lessons").select("*").eq("subject_id",sub.value).order("sort_order").order("created_at");
    if(error)throw error;
    $("#lesson-list").innerHTML=(data||[]).map(x=>`<div class="manage-item"><span>${esc(x.title)} <small>${x.is_published?"Published":"Draft"}</small></span><div class="manage-actions"><button type="button" class="text-btn" data-edit-lesson="${x.id}">Edit</button><button type="button" class="text-btn" data-pub-lesson="${x.id}" data-value="${!x.is_published}">${x.is_published?"Unpublish":"Publish"}</button><button type="button" class="text-btn danger" data-delete-lesson="${x.id}" data-title="${esc(x.title)}">Delete</button></div></div>`).join("")||'<div class="empty">No lessons have been created for this subject yet.</div>';
    $$("[data-edit-lesson]").forEach(b=>b.onclick=async()=>{
