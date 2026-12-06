@@ -678,7 +678,7 @@ async function initStudent(){
   }else{
    const subjectIds=chosen.map(s=>s.id);
    // Render the cached subject list immediately; refresh NEW badges in the background.
-   $("#learning-tree").innerHTML=chosen.map(s=>\`<button type="button" class="glass subject-card subject-select-card" data-open-subject="\${esc(s.id)}"><span class="chip">\${esc(level.code)} · Grade \${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>\${esc(s.name)}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>\`).join("");
+   $("#learning-tree").innerHTML=chosen.map(s=>`<button type="button" class="glass subject-card subject-select-card" data-open-subject="${esc(s.id)}"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>${esc(s.name)}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>`).join("");
    (async()=>{
     const {data:publishedLessons,error:publishedLessonsError}=await supabase.from("lessons").select("id,subject_id").in("subject_id",subjectIds).eq("is_published",true);
     if(publishedLessonsError)throw publishedLessonsError;
@@ -693,7 +693,7 @@ async function initStudent(){
     }
     if(renderVersion!==treeRenderVersion||activeSubjectViewId)return;
     recentSubjectIds.forEach(subjectId=>{
-     const card=$(\`[data-open-subject="\${subjectId}"]\`,$("#learning-tree"));
+     const card=$(`[data-open-subject="${subjectId}"]`,$("#learning-tree"));
      const title=card?.querySelector(".subject-card-title");
      if(title&&!title.querySelector(".subject-new-badge"))title.insertAdjacentHTML("beforeend",'<span class="subject-new-badge" aria-label="New quizzes available">NEW</span>');
     });
