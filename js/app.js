@@ -644,7 +644,9 @@ async function initStudent(){
  // Keep grade and subject data already loaded for this session so opening/backing out of a subject
  // does not repeat the same Supabase requests.
  const subjectCache=new Map();
+ let treeRenderVersion=0;
  async function loadTree(){
+  const renderVersion=++treeRenderVersion;
   const level=ls.find(x=>x.id===$("#education-level").value);
   const gradeId=$("#education-grade").value;
   if(!level||!gradeId){$("#learning-tree").innerHTML='<div class="empty">Please choose your education category and grade above.</div>';return;}
@@ -675,18 +677,27 @@ async function initStudent(){
    $("#learning-tree").innerHTML=`<div class="subject-detail-view"><button type="button" class="btn ghost subject-back" data-subject-back>← All subjects</button><header class="subject-detail-heading"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><h3>${esc(subject.name)}</h3><p>Choose a quiz to start learning.</p></header>${lessonHtml||'<div class="qh-no-quizzes" role="status"><span class="qh-no-quizzes-icon" aria-hidden="true">📝</span><strong>No Quizzes Available Yet</strong><span>New quizzes will appear here when they are ready.</span></div>'}</div>`;
   }else{
    const subjectIds=chosen.map(s=>s.id);
-   const {data:publishedLessons,error:publishedLessonsError}=await supabase.from("lessons").select("id,subject_id").in("subject_id",subjectIds).eq("is_published",true);
-   if(publishedLessonsError)throw publishedLessonsError;
-   const lessonSubjectMap=new Map((publishedLessons||[]).map(l=>[l.id,l.subject_id]));
-   const lessonIds=(publishedLessons||[]).map(l=>l.id);
-   const recentSubjectIds=new Set();
-   if(lessonIds.length){
-    const recentCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();
-    const {data:recentQuizzes,error:recentQuizError}=await supabase.from("quizzes").select("lesson_id,created_at").in("lesson_id",lessonIds).eq("is_published",true).gte("created_at",recentCutoff);
-    if(recentQuizError)throw recentQuizError;
-    (recentQuizzes||[]).forEach(q=>{const subjectId=lessonSubjectMap.get(q.lesson_id);if(subjectId)recentSubjectIds.add(subjectId);});
-   }
-   $("#learning-tree").innerHTML=chosen.map(s=>`<button type="button" class="glass subject-card subject-select-card" data-open-subject="${esc(s.id)}"><span class="chip">${esc(level.code)} · Grade ${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>${esc(s.name)}${recentSubjectIds.has(s.id)?'<span class="subject-new-badge" aria-label="New quizzes available">NEW</span>':""}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>`).join("");
+   // Render the cached subject list immediately; refresh NEW badges in the background.
+   $("#learning-tree").innerHTML=chosen.map(s=>\`<button type="button" class="glass subject-card subject-select-card" data-open-subject="\${esc(s.id)}"><span class="chip">\${esc(level.code)} · Grade \${esc(g.name)}</span><span class="subject-card-title"><span class="qh-subject-icon" aria-hidden="true">📘</span>\${esc(s.name)}</span><span class="subject-card-hint">Explore quizzes <span aria-hidden="true">→</span></span></button>\`).join("");
+   (async()=>{
+    const {data:publishedLessons,error:publishedLessonsError}=await supabase.from("lessons").select("id,subject_id").in("subject_id",subjectIds).eq("is_published",true);
+    if(publishedLessonsError)throw publishedLessonsError;
+    const lessonSubjectMap=new Map((publishedLessons||[]).map(l=>[l.id,l.subject_id]));
+    const lessonIds=(publishedLessons||[]).map(l=>l.id);
+    const recentSubjectIds=new Set();
+    if(lessonIds.length){
+     const recentCutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();
+     const {data:recentQuizzes,error:recentQuizError}=await supabase.from("quizzes").select("lesson_id,created_at").in("lesson_id",lessonIds).eq("is_published",true).gte("created_at",recentCutoff);
+     if(recentQuizError)throw recentQuizError;
+     (recentQuizzes||[]).forEach(q=>{const subjectId=lessonSubjectMap.get(q.lesson_id);if(subjectId)recentSubjectIds.add(subjectId);});
+    }
+    if(renderVersion!==treeRenderVersion||activeSubjectViewId)return;
+    recentSubjectIds.forEach(subjectId=>{
+     const card=$(\`[data-open-subject="\${subjectId}"]\`,$("#learning-tree"));
+     const title=card?.querySelector(".subject-card-title");
+     if(title&&!title.querySelector(".subject-new-badge"))title.insertAdjacentHTML("beforeend",'<span class="subject-new-badge" aria-label="New quizzes available">NEW</span>');
+    });
+   })().catch(error=>console.warn("Subject badges could not be refreshed:",error.message));
   }
  }
  $("#learning-tree").onclick=async e=>{const back=e.target.closest("[data-subject-back]"),open=e.target.closest("[data-open-subject]");if(back){activeSubjectViewId="";await loadTree();return;}if(open){activeSubjectViewId=open.dataset.openSubject;await loadTree();/* After the subject quizzes finish rendering, explicitly position that interface in view instead of restoring a stale scroll position. */const detail=$("#learning-tree .subject-detail-view");if(detail)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!detail.isConnected)return;const top=detail.getBoundingClientRect().top+window.scrollY-100;window.scrollTo({top:Math.max(0,top),behavior:"instant"});}));}};
