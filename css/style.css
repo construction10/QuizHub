@@ -1168,3 +1168,10 @@ html[data-theme="dark"] .qh-notification-panel{background:#171e31;border-color:#
 @keyframes qhSubjectSpin{to{transform:rotate(360deg)}}
 @keyframes qhSubjectProgress{0%{transform:translateX(-110%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){.qh-subject-loading-spinner,.qh-subject-loading-track span{animation:none}.qh-subject-loading-track span{width:100%}}
+
+
+/* Friendly empty state for lessons without published quizzes */
+.qh-no-quizzes{min-height:132px;margin-top:12px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:1px dashed #d8def6;border-radius:16px;background:linear-gradient(135deg,rgba(244,247,255,.92),rgba(250,247,255,.92));color:var(--ink)}
+.qh-no-quizzes-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#e9edff;font-size:21px}
+.qh-no-quizzes strong{font-size:14px;font-weight:800;letter-spacing:.1px}
+.qh-no-quizzes>span:last-child{font-size:12px;line-height:1.5;color:var(--muted)}
