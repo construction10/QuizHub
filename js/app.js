@@ -1115,7 +1115,7 @@ async function quizTab(){
   supabase.from("grades").select("id,name,level_id").eq("is_active",true).order("sort_order").order("name"),
   supabase.from("subject_streams").select("id,name,grade_id,is_active").is("grade_id",null).eq("is_active",true).order("name"),
   supabase.from("subjects").select("id,name,grade_id,stream_id,is_active").eq("is_active",true).order("name"),
-  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true}),
+  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id)))").order("created_at",{ascending:true}),
   supabase.from("subject_stream_assignments").select("subject_id,stream_id")
  ]);
  const failed=[levelError,gradeError,streamError,subjectError,quizError,assignmentError].find(Boolean);
