@@ -902,7 +902,7 @@ async function structureTab(){
    const {data,error}=await query.order("name");if(error)throw error;
    let active=data||[],assignmentRows=[];
    if(isAL()&&active.length){
-    const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id").eq("stream_id",stream.value);
+    const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id");
     if(linkError)throw linkError;
     assignmentRows=links||[];const assignedIds=new Set(assignmentRows.map(x=>x.subject_id));
     active=active.filter(x=>assignedIds.has(x.id));
