@@ -900,25 +900,70 @@ async function structureTab(){
    if(!isAL())query=query.is("stream_id",null);
    else if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose an A/L subject stream first.</div>';await loadLessons();return;}
    const {data,error}=await query.order("name");if(error)throw error;
-   let active=data||[],assignmentRows=[];
-   if(isAL()&&active.length){
-    const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id");
-    if(linkError)throw linkError;
-    assignmentRows=links||[];const assignedIds=new Set(assignmentRows.filter(x=>x.stream_id===stream.value).map(x=>x.subject_id));
+   let active=data||[],assignmentRows=[],allStreams=[];
+   if(isAL()){
+    const [{data:links,error:linkError},{data:streamsData,error:streamsError}]=await Promise.all([
+     supabase.from("subject_stream_assignments").select("subject_id,stream_id"),
+     supabase.from("subject_streams").select("id,name").eq("grade_id",gr.value).eq("is_active",true).order("name")
+    ]);
+    if(linkError)throw linkError;if(streamsError)throw streamsError;
+    assignmentRows=links||[];allStreams=streamsData||[];
+    const assignedIds=new Set(assignmentRows.filter(x=>x.stream_id===stream.value).map(x=>x.subject_id));
     active=active.filter(x=>assignedIds.has(x.id));
    }
    const keep=sub.value;sub.innerHTML=options(active,keep,"Choose subject");if(active.some(x=>x.id===keep))sub.value=keep;
    $("#subject-list").innerHTML=active.map(x=>{
-    const count=assignmentRows.filter(a=>a.subject_id===x.id).length;
-    const shared=count>1?'<small class="chip">Shared</small>':"";
-    return '<div class="manage-item"><span>'+esc(x.name)+' '+shared+'</span>'+(isAL()?'<button class="text-btn" data-unassign-subject="'+x.id+'">Remove from this stream</button>':'<button class="text-btn" data-del-sub="'+x.id+'">Deactivate</button>')+'</div>';
+    const links=assignmentRows.filter(a=>a.subject_id===x.id),count=links.length;
+    const shared=count>1?'<small class="chip">Shared · '+count+' streams</small>':"";
+    return '<div class="manage-item"><span>'+esc(x.name)+' '+shared+'</span><div class="manage-actions">'+
+     (isAL()?'<button type="button" class="text-btn" data-share-subject="'+x.id+'">Share with streams</button><button type="button" class="text-btn" data-unassign-subject="'+x.id+'">Remove from this stream</button><button type="button" class="text-btn danger" data-global-deactivate="'+x.id+'">Deactivate everywhere</button>':'<button type="button" class="text-btn" data-del-sub="'+x.id+'">Deactivate</button>')+
+     '</div></div>';
    }).join("")||'<div class="empty">No subjects assigned to this stream yet.</div>';
-   $$('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
+   $('[data-share-subject]').forEach(b=>b.onclick=async()=>{
+    try{
+     const subject=active.find(x=>x.id===b.dataset.shareSubject);if(!subject)return;
+     const assigned=new Set(assignmentRows.filter(x=>x.subject_id===subject.id).map(x=>x.stream_id));
+     const available=allStreams.filter(x=>!assigned.has(x.id));
+     if(!available.length){toast("This subject is already assigned to every active stream.");return;}
+     const overlay=document.createElement("div");overlay.className="ui-dialog-backdrop";
+     const panel=document.createElement("section");panel.className="ui-dialog glass";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+     panel.innerHTML='<h3>Share '+esc(subject.name)+'</h3><p>Select the A/L streams that should use this existing subject. Lessons, quizzes and results will stay together.</p><div class="subject-share-options">'+available.map(x=>'<label class="subject-share-option"><input type="checkbox" value="'+esc(x.id)+'"> <span>'+esc(x.name)+'</span></label>').join("")+'</div><div class="ui-dialog-actions"><button type="button" class="btn ghost" data-share-cancel>Cancel</button><button type="button" class="btn primary" data-share-save>Share subject</button></div>';
+     overlay.append(panel);document.body.append(overlay);requestAnimationFrame(()=>overlay.classList.add("is-open"));
+     const close=()=>{overlay.classList.remove("is-open");setTimeout(()=>overlay.remove(),160);};
+     panel.querySelector("[data-share-cancel]").onclick=close;overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+     panel.querySelector("[data-share-save]").onclick=async()=>{
+      const ids=[...panel.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);
+      if(!ids.length){toast("Select at least one stream.","error");return;}
+      const save=panel.querySelector("[data-share-save]");save.disabled=true;save.textContent="Sharing…";
+      try{
+       const {error:shareError}=await supabase.from("subject_stream_assignments").upsert(ids.map(streamId=>({subject_id:subject.id,stream_id:streamId,grade_id:gr.value})),{onConflict:"subject_id,stream_id",ignoreDuplicates:true});
+       if(shareError)throw shareError;close();await loadSubjects();toast("Subject shared with the selected streams.");
+      }catch(error){save.disabled=false;save.textContent="Share subject";toast(error.message||"Could not share subject.","error");}
+     };
+    }catch(error){toast(error.message||"Could not open sharing options.","error");}
+   });
+   $('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
     if(!(await uiConfirm("Remove this subject from the selected stream? Its lessons, quizzes and student results will remain available in other assigned streams.",{danger:true})))return;
     const {error:removeError}=await supabase.from("subject_stream_assignments").delete().eq("subject_id",b.dataset.unassignSubject).eq("stream_id",stream.value);
     if(removeError)toast(removeError.message,"error");else{if(sub.value===b.dataset.unassignSubject)sub.value="";await loadSubjects();toast("Subject removed from this stream.");}
    });
-   $$('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
+   $('[data-global-deactivate]').forEach(b=>b.onclick=async()=>{
+    if(!(await uiConfirm("Deactivate this subject in EVERY A/L stream? Its assignments, lessons, quizzes and student results will be preserved. You can reactivate it below.",{danger:true})))return;
+    const {error:updateError}=await supabase.from("subjects").update({is_active:false}).eq("id",b.dataset.globalDeactivate);
+    if(updateError)toast(updateError.message,"error");else{if(sub.value===b.dataset.globalDeactivate)sub.value="";await loadSubjects();toast("Subject deactivated in all streams. Existing learning data was preserved.");}
+   });
+   $('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
+   if(isAL()){
+    const {data:inactive,error:inactiveError}=await supabase.from("subjects").select("id,name").eq("grade_id",gr.value).eq("is_active",false).order("name");
+    if(inactiveError)throw inactiveError;
+    let archive=$("#inactive-subject-list");
+    if(!archive){archive=document.createElement("div");archive.id="inactive-subject-list";$("#subject-list").after(archive);}
+    archive.innerHTML=(inactive||[]).length?'<h4 class="muted">Deactivated A/L subjects</h4>'+(inactive||[]).map(x=>'<div class="manage-item"><span>'+esc(x.name)+'</span><button type="button" class="text-btn" data-reactivate-subject="'+x.id+'">Reactivate</button></div>').join(""):"";
+    $('[data-reactivate-subject]',archive).forEach(b=>b.onclick=async()=>{
+     b.disabled=true;try{const {error:reactivateError}=await supabase.from("subjects").update({is_active:true}).eq("id",b.dataset.reactivateSubject);if(reactivateError)throw reactivateError;await loadSubjects();toast("Subject reactivated. Its previous stream assignments are restored.");}
+     catch(error){b.disabled=false;toast(error.message||"Could not reactivate subject.","error");}
+    });
+   }else{$("#inactive-subject-list")?.remove();}
    await loadLessons();
   }catch(e){msg($("#admin-msg"),"Could not load subjects: "+e.message,true);}
  }
