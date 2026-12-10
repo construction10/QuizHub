@@ -43,6 +43,42 @@ create unique index if not exists subject_streams_global_name_unique
   on public.subject_streams (lower(btrim(name)))
   where grade_id is null;
 
+-- Upgrade the trigger so a global stream (grade_id IS NULL) can be assigned
+-- to any grade-independent A/L subject. Legacy grade-specific rows continue
+-- to validate against their corresponding grade.
+create or replace function public.fill_subject_stream_assignment_grade()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_grade_id uuid;
+begin
+  select s.grade_id
+    into v_grade_id
+    from public.subjects as s
+   where s.id = new.subject_id;
+
+  if not found then
+    raise exception 'Cannot create subject-stream assignment: subject does not exist.';
+  end if;
+
+  new.grade_id := v_grade_id;
+
+  if not exists (
+    select 1
+      from public.subject_streams as st
+     where st.id = new.stream_id
+       and (st.grade_id is null or st.grade_id = v_grade_id)
+  ) then
+    raise exception 'The selected subject stream is not compatible with this subject.';
+  end if;
+
+  return new;
+end;
+$function$;
+
+
 -- Build a stable map for active A/L subjects with the same name across
 -- Grade 12 and Grade 13. Prefer the record that already owns lessons.
 create temporary table quizhub_al_subject_merge_map on commit drop as
@@ -142,41 +178,6 @@ and a.stream_id in (
 create unique index if not exists subjects_al_global_name_unique
   on public.subjects (lower(btrim(name)))
   where grade_id is null;
-
--- Upgrade the trigger so a global stream (grade_id IS NULL) can be assigned
--- to any grade-independent A/L subject. Legacy grade-specific rows continue
--- to validate against their corresponding grade.
-create or replace function public.fill_subject_stream_assignment_grade()
-returns trigger
-language plpgsql
-set search_path = ''
-as $function$
-declare
-  v_grade_id uuid;
-begin
-  select s.grade_id
-    into v_grade_id
-    from public.subjects as s
-   where s.id = new.subject_id;
-
-  if not found then
-    raise exception 'Cannot create subject-stream assignment: subject does not exist.';
-  end if;
-
-  new.grade_id := v_grade_id;
-
-  if not exists (
-    select 1
-      from public.subject_streams as st
-     where st.id = new.stream_id
-       and (st.grade_id is null or st.grade_id = v_grade_id)
-  ) then
-    raise exception 'The selected subject stream is not compatible with this subject.';
-  end if;
-
-  return new;
-end;
-$function$;
 
 -- Move existing A/L student profiles to the corresponding global stream.
 -- Old misspellings are mapped to the current canonical stream name.
