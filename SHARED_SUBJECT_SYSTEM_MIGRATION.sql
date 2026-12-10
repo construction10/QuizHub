@@ -39,9 +39,9 @@ on conflict(subject_id,stream_id) do nothing;
 -- lesson, quiz, question, attempt or answer IDs. No learning content is deleted.
 create temporary table quizhub_subject_merge_map on commit drop as
 select s.id as old_subject_id,
-       first_value(id) over (
-        partition by grade_id, lower(trim(name))
-        order by created_at, id
+       first_value(s.id) over (
+        partition by s.grade_id, lower(trim(s.name))
+        order by s.created_at, s.id
        ) as canonical_subject_id
 from public.subjects s
 join public.grades g on g.id=s.grade_id
