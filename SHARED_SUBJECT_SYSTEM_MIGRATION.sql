@@ -64,9 +64,11 @@ from quizhub_subject_merge_map m
 where l.subject_id=m.old_subject_id
   and m.old_subject_id<>m.canonical_subject_id;
 
--- Delete only duplicate subject container rows after all lessons have been moved.
-delete from public.subjects s
-using quizhub_subject_merge_map m
+-- Preserve duplicate subject records as inactive archive rows after lessons are re-parented.
+-- This avoids deleting any existing subject data while keeping one active canonical subject.
+update public.subjects s
+set is_active=false
+from quizhub_subject_merge_map m
 where s.id=m.old_subject_id
   and m.old_subject_id<>m.canonical_subject_id;
 
@@ -95,7 +97,7 @@ grant select on public.subject_stream_assignments to authenticated;
 grant insert,delete on public.subject_stream_assignments to authenticated;
 
 -- Student-facing quiz options must be limited to the student's selected A/L stream.
-create or replace view public.student_quiz_options as
+create or replace view public.student_quiz_options with (security_invoker = true) as
  select o.id,o.question_id,o.option_text,o.sort_order
  from public.options o
  join public.questions q on q.id=o.question_id
