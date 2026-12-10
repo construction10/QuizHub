@@ -81,6 +81,27 @@ join public.education_levels el on el.id=g.level_id
 join public.subject_streams st on st.grade_id=g.id and st.name='Existing subjects'
 where s.grade_id=g.id and s.stream_id is null and el.code='A/L';
 
+-- A/L subjects can be shared by assigning one subject row to multiple streams.
+create unique index if not exists subjects_id_grade_uidx on public.subjects(id,grade_id);
+create unique index if not exists subject_streams_id_grade_uidx on public.subject_streams(id,grade_id);
+create table if not exists public.subject_stream_assignments (
+ subject_id uuid not null,
+ stream_id uuid not null,
+ grade_id uuid not null,
+ created_at timestamptz not null default now(),
+ primary key(subject_id,stream_id),
+ constraint subject_stream_assignments_subject_grade_fkey
+  foreign key(subject_id,grade_id) references public.subjects(id,grade_id) on delete cascade,
+ constraint subject_stream_assignments_stream_grade_fkey
+  foreign key(stream_id,grade_id) references public.subject_streams(id,grade_id) on delete cascade
+);
+insert into public.subject_stream_assignments(subject_id,stream_id,grade_id)
+select s.id,s.stream_id,s.grade_id
+from public.subjects s
+join public.grades g on g.id=s.grade_id
+join public.education_levels el on el.id=g.level_id
+where el.code='A/L' and s.stream_id is not null
+on conflict(subject_id,stream_id) do nothing;
 
 create table if not exists public.lessons (
  id uuid primary key default gen_random_uuid(),
@@ -204,7 +225,7 @@ begin
    join public.education_levels el on el.id=g.level_id
    where q.id=p_quiz_id and q.is_published and l.is_published and s.is_active and g.is_active
    and el.is_active and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)) then
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))) then
    raise exception 'This quiz is not available for your selected education profile.';
  end if;
  insert into public.quiz_attempts(user_id,quiz_id) values(auth.uid(),p_quiz_id) returning id into v_attempt;
@@ -235,7 +256,7 @@ create or replace view public.student_quiz_options as
  join public.profiles p on p.id=auth.uid()
  where z.is_published and l.is_published and s.is_active and g.is_active and e.is_active
    and p.education_level=e.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id);
+   and (e.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id));
 grant select on public.student_quiz_options to authenticated;
 
 -- Enable RLS and establish least-privilege policies.
@@ -290,7 +311,7 @@ create policy "read_active_or_admin" on public.questions for select to authentic
   where q.id=questions.quiz_id and q.is_published and l.is_published
     and s.is_active and g.is_active and e.is_active
     and p.education_level=e.code and p.grade=g.name
-    and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+    and (e.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  )
 );
 do $$ declare t text; begin
@@ -351,7 +372,7 @@ begin
   where q.id=p_quiz_id and q.is_published and l.is_published
    and s.is_active and g.is_active and el.is_active
    and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  ) then
   raise exception 'This quiz is not available for your selected education profile.';
  end if;
@@ -545,7 +566,7 @@ begin
   where q.id=p_quiz_id and q.is_published and l.is_published
    and s.is_active and g.is_active and el.is_active
    and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  ) then raise exception 'This quiz is not available for your selected education profile.'; end if;
 
  if not exists(select 1 from public.questions where quiz_id=p_quiz_id) then
@@ -652,7 +673,7 @@ begin
   where q.id=p_quiz_id and q.is_published and l.is_published
    and s.is_active and g.is_active and el.is_active
    and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  ) then raise exception 'This quiz is not available for your selected education profile.'; end if;
 
  select count(*) into v_correct_count from public.options o
@@ -680,3 +701,19 @@ end;
 $$;
 revoke all on function public.check_quiz_answer(uuid,uuid,uuid) from public,anon;
 grant execute on function public.check_quiz_answer(uuid,uuid,uuid) to authenticated;
+
+-- Shared subject assignment access is admin-managed; active links are readable by students.
+alter table public.subject_stream_assignments enable row level security;
+drop policy if exists "subject_stream_assignments_read" on public.subject_stream_assignments;
+create policy "subject_stream_assignments_read" on public.subject_stream_assignments for select to authenticated
+ using(public.is_quizhub_admin() or exists(
+  select 1 from public.subjects s join public.subject_streams st on st.id=subject_stream_assignments.stream_id
+  where s.id=subject_stream_assignments.subject_id and s.is_active and st.is_active
+ ));
+drop policy if exists "subject_stream_assignments_admin_manage" on public.subject_stream_assignments;
+create policy "subject_stream_assignments_admin_manage" on public.subject_stream_assignments for all to authenticated
+ using(public.is_quizhub_admin()) with check(public.is_quizhub_admin());
+grant select on public.subject_stream_assignments to authenticated;
+grant insert,delete on public.subject_stream_assignments to authenticated;
+
+-- For an existing database, run SHARED_SUBJECT_SYSTEM_MIGRATION.sql after this base setup.
