@@ -982,10 +982,13 @@ async function structureTab(){
   try{
    const name=$("#new-subject").value.trim();if(!gr.value)throw Error("Please choose a grade first.");if(!name)throw Error("Enter a subject name.");
    if(isAL()&&!stream.value)throw Error("Please choose an A/L subject stream first.");
-   let find=supabase.from("subjects").select("id,name,is_active").eq("grade_id",gr.value);
+   let find=supabase.from("subjects").select("id,name,is_active,created_at").eq("grade_id",gr.value).order("created_at",{ascending:true});
    if(!isAL())find=find.is("stream_id",null);
    const {data:existing,error:findError}=await find;if(findError)throw findError;
-   const match=(existing||[]).find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+   const sameName=(existing||[]).filter(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+   // Prefer the active canonical subject. If it was deactivated, the migration's
+   // oldest archived row is the canonical record; never pick a newer duplicate first.
+   const match=sameName.find(x=>x.is_active)||sameName[0]||null;
    let subjectId="";
    if(match){subjectId=match.id;if(!match.is_active){const {error}=await supabase.from("subjects").update({is_active:true}).eq("id",match.id);if(error)throw error;}}
    else{const payload=isAL()?{grade_id:gr.value,stream_id:stream.value,name}:{grade_id:gr.value,stream_id:null,name};const {data:created,error}=await supabase.from("subjects").insert(payload).select("id").single();if(error)throw error;subjectId=created.id;}
