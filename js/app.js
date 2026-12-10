@@ -904,7 +904,7 @@ async function structureTab(){
    if(isAL()&&active.length){
     const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id");
     if(linkError)throw linkError;
-    assignmentRows=links||[];const assignedIds=new Set(assignmentRows.map(x=>x.subject_id));
+    assignmentRows=links||[];const assignedIds=new Set(assignmentRows.filter(x=>x.stream_id===stream.value).map(x=>x.subject_id));
     active=active.filter(x=>assignedIds.has(x.id));
    }
    const keep=sub.value;sub.innerHTML=options(active,keep,"Choose subject");if(active.some(x=>x.id===keep))sub.value=keep;
