@@ -312,8 +312,8 @@ async function initAuth(){
  });
  const sf=$("#signup-form");
  if(sf){
-  const lv=$("#signup-level"),gr=$("#signup-grade"),submit=$("button[type=submit]",sf);
-  gr.disabled=true;
+  const lv=$("#signup-level"),gr=$("#signup-grade"),stream=$("#signup-stream"),gradeWrap=$("#signup-grade-wrap"),streamWrap=$("#signup-stream-wrap"),submit=$("button[type=submit]",sf);
+  gr.disabled=true;stream.disabled=true;
   try{
    const ls=await levels();
    if(!ls.length)throw Error("No active education categories were found. Please contact the site administrator.");
@@ -321,21 +321,38 @@ async function initAuth(){
    submit.disabled=false;
   }catch(e){msg($("#signup-message"),"Cannot load O/L and A/L categories. The database permissions need to be fixed. "+e.message,true);submit.disabled=true;}
   lv.addEventListener("change",async()=>{
-   gr.innerHTML='<option value="">Loading grades…</option>';gr.disabled=true;
-   try{if(!lv.value)throw Error("Choose your education category.");const gs=await grades(lv.value);gr.innerHTML=options(gs,"","Choose grade");gr.disabled=!gs.length;if(!gs.length)msg($("#signup-message"),"No grades have been added for this category yet.",true);}
-   catch(e){gr.innerHTML='<option value="">Unable to load grades</option>';msg($("#signup-message"),"Could not load grades: "+e.message,true);}
+   const code=lv.selectedOptions[0]?.dataset.code;
+   gradeWrap.classList.toggle("hidden",code==="A/L");streamWrap.classList.toggle("hidden",code!=="A/L");
+   gr.required=code==="O/L";stream.required=code==="A/L";
+   gr.value="";stream.value="";gr.disabled=true;stream.disabled=true;
+   try{
+    if(code==="A/L"){
+     const {data,error}=await supabase.from("subject_streams").select("id,name").is("grade_id",null).eq("is_active",true).order("name");if(error)throw error;
+     stream.innerHTML=options(data||[],"","Choose A/L stream");stream.disabled=!(data||[]).length;
+     if(!(data||[]).length)msg($("#signup-message"),"No A/L streams are available yet. Please contact the administrator.",true);
+    }else if(code==="O/L"){
+     const gs=await grades(lv.value);gr.innerHTML=options(gs,"","Choose O/L grade");gr.disabled=!gs.length;
+     if(!gs.length)msg($("#signup-message"),"No O/L grades have been added yet.",true);
+    }else{
+     gr.innerHTML='<option value="">Choose O/L grade</option>';stream.innerHTML='<option value="">Choose A/L stream</option>';
+    }
+   }catch(e){msg($("#signup-message"),"Could not load education options: "+e.message,true);}
   });
   sf.addEventListener("submit",async e=>{
    e.preventDefault();const b=$("button[type=submit]",sf);if(b.disabled)return;b.disabled=true;
    try{
-    if(!lv.value||!gr.value)throw Error("Please select your education category and grade.");
+    const code=lv.selectedOptions[0]?.dataset.code;
+    if(!lv.value||!code)throw Error("Please select your education category.");
+    const isAL=code==="A/L",gradeName=isAL?null:gr.selectedOptions[0]?.dataset.name,streamId=isAL?stream.value:null;
+    if(isAL&&!streamId)throw Error("Please select your A/L subject stream.");
+    if(!isAL&&!gr.value)throw Error("Please select your O/L grade.");
     if($("#signup-password").value!==$("#signup-confirm").value)throw Error("Passwords do not match.");
     const fullName=$("#signup-name").value.trim(),email=$("#signup-email").value.trim();
-    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{emailRedirectTo:new URL("index.html",location.href).href,data:{full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name,quizhub_welcome_pending:true}}});
+    const {data,error}=await supabase.auth.signUp({email,password:$("#signup-password").value,options:{emailRedirectTo:new URL("index.html",location.href).href,data:{full_name:fullName,education_level:code,grade:gradeName,subject_stream_id:streamId,quizhub_welcome_pending:true}}});
     if(error)throw error;
     if(!data.user)throw Error("The account could not be created. Please try again.");
     if(data.session){
-     const {error:pe}=await supabase.from("profiles").upsert({id:data.user.id,full_name:fullName,education_level:lv.selectedOptions[0]?.dataset.code,grade:gr.selectedOptions[0]?.dataset.name,updated_at:new Date().toISOString()});
+     const {error:pe}=await supabase.from("profiles").upsert({id:data.user.id,full_name:fullName,education_level:code,grade:gradeName,subject_stream_id:streamId,updated_at:new Date().toISOString()});
      if(pe)console.warn("Profile upsert warning; the database signup trigger should create the profile:",pe.message);
      msg($("#signup-message"),"Account created successfully. Redirecting to your dashboard…");
      setTimeout(()=>location.href="student-dashboard.html",900);
