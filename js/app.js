@@ -864,9 +864,9 @@ async function structureTab(){
  <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label></div><div id="grade-list" class="manage-list"></div>
  <section id="stream-management"><hr><span class="eyebrow">STEP 2 · A/L ONLY</span><h2>Subject streams</h2><p class="muted">Add streams for the selected A/L grade, such as Physical Science, Biological Science or Commerce.</p>
  <div class="admin-form"><label>New subject stream<input id="new-stream" placeholder="e.g. Physical Science"></label><button class="btn primary" id="add-stream">Add subject stream</button></div><div id="stream-list" class="manage-list"></div></section>
- <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2>
+ <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2><p class="muted">For A/L, entering a subject name already used in another stream links the existing subject. Its lessons and quizzes are shared automatically.</p>
  <div id="admin-stream-select-wrap"><label>Subject stream<select id="a-stream"><option value="">Choose subject stream</option></select></label></div>
- <div class="admin-form"><label>Subject name<input id="new-subject" placeholder="e.g. Physics"></label><button class="btn primary" id="add-subject">Add subject</button></div><div id="subject-list" class="manage-list"></div>
+ <div class="admin-form"><label>Subject name<input id="new-subject" placeholder="e.g. Physics"></label><button class="btn primary" id="add-subject">Add / link subject</button></div><div id="subject-list" class="manage-list"></div>
  <hr><span class="eyebrow">STEP 4</span><h2>Lessons</h2><div class="admin-form"><label>Subject<select id="a-subject"><option value="">Choose subject</option></select></label><label>Lesson title<input id="new-lesson" placeholder="Lesson title"></label><button class="btn primary" id="add-lesson">Add lesson</button></div><div id="lesson-list" class="manage-list"></div><div id="admin-msg"></div>`;
  const lv=$("#a-level"),gr=$("#a-grade"),stream=$("#a-stream"),sub=$("#a-subject");
  const selectedLevel=()=>ls.find(x=>x.id===lv.value);
