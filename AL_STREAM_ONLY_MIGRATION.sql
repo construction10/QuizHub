@@ -205,4 +205,25 @@ update public.profiles
 set grade = null, updated_at = now()
 where education_level = 'A/L';
 
+-- Preserve the selected A/L stream when a student confirms their email.
+create or replace function public.handle_new_quizhub_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  insert into public.profiles (id, full_name, education_level, grade, subject_stream_id)
+  values (
+    new.id,
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'education_level',
+    new.raw_user_meta_data ->> 'grade',
+    nullif(new.raw_user_meta_data ->> 'subject_stream_id', '')::uuid
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$function$;
+
 commit;
