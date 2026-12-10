@@ -893,14 +893,29 @@ async function structureTab(){
  async function loadSubjects(){
   try{
    if(!gr.value){sub.innerHTML=options([]);$("#subject-list").innerHTML="";await loadLessons();return;}
-   let query=supabase.from("subjects").select("*").eq("grade_id",gr.value);
-   if(isAL()){if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose or add an A/L subject stream first.</div>';await loadLessons();return;}query=query.eq("stream_id",stream.value);}
-   else query=query.is("stream_id",null);
+   let query=supabase.from("subjects").select("*").eq("grade_id",gr.value).eq("is_active",true);
+   if(!isAL())query=query.is("stream_id",null);
+   else if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose an A/L subject stream first.</div>';await loadLessons();return;}
    const {data,error}=await query.order("name");if(error)throw error;
-   const active=(data||[]).filter(x=>x.is_active);
+   let active=data||[],assignmentRows=[];
+   if(isAL()&&active.length){
+    const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id").eq("stream_id",stream.value);
+    if(linkError)throw linkError;
+    assignmentRows=links||[];const assignedIds=new Set(assignmentRows.map(x=>x.subject_id));
+    active=active.filter(x=>assignedIds.has(x.id));
+   }
    const keep=sub.value;sub.innerHTML=options(active,keep,"Choose subject");if(active.some(x=>x.id===keep))sub.value=keep;
-   $("#subject-list").innerHTML=active.map(x=>`<div class="manage-item"><span>${esc(x.name)}</span><button class="text-btn" data-del-sub="${x.id}">Deactivate</button></div>`).join("");
-   $$("[data-del-sub]").forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
+   $("#subject-list").innerHTML=active.map(x=>{
+    const count=assignmentRows.filter(a=>a.subject_id===x.id).length;
+    const shared=count>1?'<small class="chip">Shared</small>':"";
+    return '<div class="manage-item"><span>'+esc(x.name)+' '+shared+'</span>'+(isAL()?'<button class="text-btn" data-unassign-subject="'+x.id+'">Remove from this stream</button>':'<button class="text-btn" data-del-sub="'+x.id+'">Deactivate</button>')+'</div>';
+   }).join("")||'<div class="empty">No subjects assigned to this stream yet.</div>';
+   $$('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
+    if(!(await uiConfirm("Remove this subject from the selected stream? Its lessons, quizzes and student results will remain available in other assigned streams.",{danger:true})))return;
+    const {error:removeError}=await supabase.from("subject_stream_assignments").delete().eq("subject_id",b.dataset.unassignSubject).eq("stream_id",stream.value);
+    if(removeError)toast(removeError.message,"error");else{if(sub.value===b.dataset.unassignSubject)sub.value="";await loadSubjects();toast("Subject removed from this stream.");}
+   });
+   $$('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
    await loadLessons();
   }catch(e){msg($("#admin-msg"),"Could not load subjects: "+e.message,true);}
  }
