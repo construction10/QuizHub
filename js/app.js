@@ -937,8 +937,10 @@ async function structureTab(){
   try{
    if(!isAL()&&!gr.value){sub.innerHTML=options([]);$("#subject-list").innerHTML="";await loadLessons();return;}
    let query=supabase.from("subjects").select("*").eq("is_active",true);
-   if(isAL())query=query.is("grade_id",null);else query=query.eq("grade_id",gr.value).is("stream_id",null);
-   else if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose an A/L subject stream first.</div>';await loadLessons();return;}
+   if(isAL()){
+    if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose an A/L subject stream first.</div>';await loadLessons();return;}
+    query=query.is("grade_id",null);
+   }else query=query.eq("grade_id",gr.value).is("stream_id",null);
    const {data,error}=await query.order("name");if(error)throw error;
    let active=data||[],assignmentRows=[],allStreams=[];
    if(isAL()){
