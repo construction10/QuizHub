@@ -17,7 +17,7 @@ This build upgrades the existing QuizHub frontend while keeping its Supabase pro
 ## Before deploying
 
 1. Make a backup of your current Supabase project (at least export the current SQL/schema).
-2. In Supabase Dashboard → SQL Editor, run the updated `SUPABASE_SETUP.sql`. This also grants anonymous visitors read-only access to active O/L/A/L categories and grades, and seeds Grade 10–13 so the first administrator can register.
+2. For a brand-new database only, run `SUPABASE_SETUP.sql`. For an existing live QuizHub database, do not rerun the base setup file; back up the project, then run `SHARED_SUBJECT_SYSTEM_MIGRATION.sql` once. This creates the many-to-many A/L subject-to-stream links and consolidates duplicate subject rows while retaining their lessons, quizzes, questions and saved results.
 3. In Supabase → Authentication → URL Configuration, keep your existing Site URL and add:
    `https://construction10.github.io/QuizHub/`
    as an allowed Redirect URL. Also add:

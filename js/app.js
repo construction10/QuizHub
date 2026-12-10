@@ -661,7 +661,10 @@ async function initStudent(){
   if(level.code==="A/L"){
    const streamId=$("#education-stream").value||selectedStreamId;
    if(!streamId){$("#learning-tree").innerHTML='<div class="empty">Please select your A/L subject stream above.</div>';return;}
-   chosen=chosen.filter(s=>s.stream_id===streamId);
+   const {data:assignments,error:assignmentError}=await supabase.from("subject_stream_assignments").select("subject_id").eq("stream_id",streamId);
+   if(assignmentError)throw assignmentError;
+   const visibleSubjectIds=new Set((assignments||[]).map(x=>x.subject_id));
+   chosen=chosen.filter(s=>visibleSubjectIds.has(s.id));
   }
   if(!chosen.length){$("#learning-tree").innerHTML='<div class="empty">No subjects are available for this selection yet.</div>';return;}
   if(activeSubjectViewId){
@@ -861,9 +864,9 @@ async function structureTab(){
  <div class="admin-form"><label>Category<select id="a-level">${options(ls,"","Choose category")}</select></label><label>Grade<select id="a-grade"><option value="">Choose grade</option></select></label></div><div id="grade-list" class="manage-list"></div>
  <section id="stream-management"><hr><span class="eyebrow">STEP 2 · A/L ONLY</span><h2>Subject streams</h2><p class="muted">Add streams for the selected A/L grade, such as Physical Science, Biological Science or Commerce.</p>
  <div class="admin-form"><label>New subject stream<input id="new-stream" placeholder="e.g. Physical Science"></label><button class="btn primary" id="add-stream">Add subject stream</button></div><div id="stream-list" class="manage-list"></div></section>
- <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2>
+ <hr><span class="eyebrow">STEP 3</span><h2>Subjects</h2><p class="muted">For A/L, entering a subject name already used in another stream links the existing subject. Its lessons and quizzes are shared automatically.</p>
  <div id="admin-stream-select-wrap"><label>Subject stream<select id="a-stream"><option value="">Choose subject stream</option></select></label></div>
- <div class="admin-form"><label>Subject name<input id="new-subject" placeholder="e.g. Physics"></label><button class="btn primary" id="add-subject">Add subject</button></div><div id="subject-list" class="manage-list"></div>
+ <div class="admin-form"><label>Subject name<input id="new-subject" placeholder="e.g. Physics"></label><button class="btn primary" id="add-subject">Add / link subject</button></div><div id="subject-list" class="manage-list"></div>
  <hr><span class="eyebrow">STEP 4</span><h2>Lessons</h2><div class="admin-form"><label>Subject<select id="a-subject"><option value="">Choose subject</option></select></label><label>Lesson title<input id="new-lesson" placeholder="Lesson title"></label><button class="btn primary" id="add-lesson">Add lesson</button></div><div id="lesson-list" class="manage-list"></div><div id="admin-msg"></div>`;
  const lv=$("#a-level"),gr=$("#a-grade"),stream=$("#a-stream"),sub=$("#a-subject");
  const selectedLevel=()=>ls.find(x=>x.id===lv.value);
@@ -893,14 +896,29 @@ async function structureTab(){
  async function loadSubjects(){
   try{
    if(!gr.value){sub.innerHTML=options([]);$("#subject-list").innerHTML="";await loadLessons();return;}
-   let query=supabase.from("subjects").select("*").eq("grade_id",gr.value);
-   if(isAL()){if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose or add an A/L subject stream first.</div>';await loadLessons();return;}query=query.eq("stream_id",stream.value);}
-   else query=query.is("stream_id",null);
+   let query=supabase.from("subjects").select("*").eq("grade_id",gr.value).eq("is_active",true);
+   if(!isAL())query=query.is("stream_id",null);
+   else if(!stream.value){sub.innerHTML=options([]);$("#subject-list").innerHTML='<div class="empty">Choose an A/L subject stream first.</div>';await loadLessons();return;}
    const {data,error}=await query.order("name");if(error)throw error;
-   const active=(data||[]).filter(x=>x.is_active);
+   let active=data||[],assignmentRows=[];
+   if(isAL()&&active.length){
+    const {data:links,error:linkError}=await supabase.from("subject_stream_assignments").select("subject_id,stream_id");
+    if(linkError)throw linkError;
+    assignmentRows=links||[];const assignedIds=new Set(assignmentRows.filter(x=>x.stream_id===stream.value).map(x=>x.subject_id));
+    active=active.filter(x=>assignedIds.has(x.id));
+   }
    const keep=sub.value;sub.innerHTML=options(active,keep,"Choose subject");if(active.some(x=>x.id===keep))sub.value=keep;
-   $("#subject-list").innerHTML=active.map(x=>`<div class="manage-item"><span>${esc(x.name)}</span><button class="text-btn" data-del-sub="${x.id}">Deactivate</button></div>`).join("");
-   $$("[data-del-sub]").forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
+   $("#subject-list").innerHTML=active.map(x=>{
+    const count=assignmentRows.filter(a=>a.subject_id===x.id).length;
+    const shared=count>1?'<small class="chip">Shared</small>':"";
+    return '<div class="manage-item"><span>'+esc(x.name)+' '+shared+'</span>'+(isAL()?'<button class="text-btn" data-unassign-subject="'+x.id+'">Remove from this stream</button>':'<button class="text-btn" data-del-sub="'+x.id+'">Deactivate</button>')+'</div>';
+   }).join("")||'<div class="empty">No subjects assigned to this stream yet.</div>';
+   $$('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
+    if(!(await uiConfirm("Remove this subject from the selected stream? Its lessons, quizzes and student results will remain available in other assigned streams.",{danger:true})))return;
+    const {error:removeError}=await supabase.from("subject_stream_assignments").delete().eq("subject_id",b.dataset.unassignSubject).eq("stream_id",stream.value);
+    if(removeError)toast(removeError.message,"error");else{if(sub.value===b.dataset.unassignSubject)sub.value="";await loadSubjects();toast("Subject removed from this stream.");}
+   });
+   $$('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
    await loadLessons();
   }catch(e){msg($("#admin-msg"),"Could not load subjects: "+e.message,true);}
  }
@@ -961,19 +979,24 @@ async function structureTab(){
   }catch(e){msg($("#admin-msg"),e.code==="23505"?"This subject stream already exists for this grade.":e.message,true);}
  };
  $("#add-subject").onclick=async()=>{
-  try{const name=$("#new-subject").value.trim();if(!gr.value)throw Error("Please choose a grade first.");if(!name)throw Error("Enter a subject name.");
+  try{
+   const name=$("#new-subject").value.trim();if(!gr.value)throw Error("Please choose a grade first.");if(!name)throw Error("Enter a subject name.");
    if(isAL()&&!stream.value)throw Error("Please choose an A/L subject stream first.");
-   let find=supabase.from("subjects").select("id,name,is_active").eq("grade_id",gr.value);
-   find=isAL()?find.eq("stream_id",stream.value):find.is("stream_id",null);
+   let find=supabase.from("subjects").select("id,name,is_active,created_at").eq("grade_id",gr.value).order("created_at",{ascending:true});
+   if(!isAL())find=find.is("stream_id",null);
    const {data:existing,error:findError}=await find;if(findError)throw findError;
-   const match=(existing||[]).find(x=>x.name.trim().toLowerCase()===name.toLowerCase());
-   const payload=isAL()?{grade_id:gr.value,stream_id:stream.value,name}:{grade_id:gr.value,stream_id:null,name};
-   if(match){if(match.is_active)throw Error("This subject already exists in the selected grade/stream.");const {error}=await supabase.from("subjects").update({is_active:true}).eq("id",match.id);if(error)throw error;msg($("#admin-msg"),"Existing subject reactivated.");}
-   else{const {error}=await supabase.from("subjects").insert(payload);if(error)throw error;msg($("#admin-msg"),"Subject added.");}
-   $("#new-subject").value="";await loadSubjects();
-  }catch(e){msg($("#admin-msg"),e.code==="23505"?"This subject already exists in the selected grade/stream.":e.message,true);}
+   const sameName=(existing||[]).filter(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+   // Prefer the active canonical subject. If it was deactivated, the migration's
+   // oldest archived row is the canonical record; never pick a newer duplicate first.
+   const match=sameName.find(x=>x.is_active)||sameName[0]||null;
+   let subjectId="";
+   if(match){subjectId=match.id;if(!match.is_active){const {error}=await supabase.from("subjects").update({is_active:true}).eq("id",match.id);if(error)throw error;}}
+   else{const payload=isAL()?{grade_id:gr.value,stream_id:stream.value,name}:{grade_id:gr.value,stream_id:null,name};const {data:created,error}=await supabase.from("subjects").insert(payload).select("id").single();if(error)throw error;subjectId=created.id;}
+   if(isAL()){const {error:assignError}=await supabase.from("subject_stream_assignments").upsert({subject_id:subjectId,stream_id:stream.value},{onConflict:"subject_id,stream_id",ignoreDuplicates:true});if(assignError)throw assignError;}
+   $("#new-subject").value="";await loadSubjects();msg($("#admin-msg"),match?"Existing subject linked to this stream.":"Subject added and linked to this stream.");
+  }catch(e){msg($("#admin-msg"),e.code==="23505"?"This subject already exists.":e.message,true);}
  };
- $("#add-lesson").onclick=async()=>{
+$("#add-lesson").onclick=async()=>{
   const button=$("#add-lesson"),titleInput=$("#new-lesson");
   try{
    const title=titleInput.value.trim();
@@ -997,16 +1020,17 @@ async function quizTab(){
  const stateKey="quizhub_admin_quiz_builder_selection_v2";
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(stateKey)||"{}")||{};}catch{saved={};}
- const [{data:levels,error:levelError},{data:grades,error:gradeError},{data:streams,error:streamError},{data:subjects,error:subjectError},{data:quizzes,error:quizError}]=await Promise.all([
+ const [{data:levels,error:levelError},{data:grades,error:gradeError},{data:streams,error:streamError},{data:subjects,error:subjectError},{data:quizzes,error:quizError},{data:subjectAssignments,error:assignmentError}]=await Promise.all([
   supabase.from("education_levels").select("id,code").order("code"),
   supabase.from("grades").select("id,name,level_id").eq("is_active",true).order("sort_order").order("name"),
   supabase.from("subject_streams").select("id,name,grade_id,is_active").eq("is_active",true).order("name"),
   supabase.from("subjects").select("id,name,grade_id,stream_id,is_active").eq("is_active",true).order("name"),
-  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true})
+  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true}),
+  supabase.from("subject_stream_assignments").select("subject_id,stream_id")
  ]);
- const failed=[levelError,gradeError,streamError,subjectError,quizError].find(Boolean);
+ const failed=[levelError,gradeError,streamError,subjectError,quizError,assignmentError].find(Boolean);
  if(failed)return msg(c,failed.message,true);
- const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[];
+ const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[],subjectAssignmentRows=subjectAssignments||[];
  const levelId=code=>levelRows.find(x=>x.code===code)?.id||"";
  const alGradeIds=new Set(gradeRows.filter(g=>g.level_id===levelId("A/L")).map(g=>g.id));
  const streamNames=[...new Set(streamRows.filter(x=>alGradeIds.has(x.grade_id)).map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -1040,7 +1064,10 @@ async function quizTab(){
   const section=sectionSelect.value,subject=q.lessons?.subjects;
   if(!section||!subject)return false;
   if(subject.grades?.level_id!==selectedLevel())return false;
-  if(section==="A/L"&&streamSelect.value&&subject.subject_streams?.name!==streamSelect.value)return false;
+  if(section==="A/L"&&streamSelect.value){
+   const selectedStream=selectedStreamRow();
+   if(!selectedStream||!subjectAssignmentRows.some(a=>a.subject_id===subject.id&&a.stream_id===selectedStream.id))return false;
+  }
   if(gradeSelect.value&&subject.grade_id!==gradeSelect.value)return false;
   if(subjectSelect.value&&subject.id!==subjectSelect.value)return false;
   if(lessonSelect.value&&q.lesson_id!==lessonSelect.value)return false;
@@ -1091,7 +1118,7 @@ async function quizTab(){
   let rows=[];
   if(gradeId){
    if(section==="O/L")rows=subjectRows.filter(s=>s.grade_id===gradeId&&!s.stream_id);
-   else{const stream=selectedStreamRow();if(stream)rows=subjectRows.filter(s=>s.grade_id===gradeId&&s.stream_id===stream.id);}
+   else{const stream=selectedStreamRow();if(stream){const assigned=new Set(subjectAssignmentRows.filter(a=>a.stream_id===stream.id).map(a=>a.subject_id));rows=subjectRows.filter(s=>s.grade_id===gradeId&&assigned.has(s.id));}}
   }
   setOptions(subjectSelect,rows,"Choose subject",keep);
   subjectSelect.disabled=!rows.length;

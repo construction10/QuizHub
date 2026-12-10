@@ -60,7 +60,7 @@ begin
   where q.id=p_quiz_id and q.is_published and l.is_published
    and s.is_active and g.is_active and el.is_active
    and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  ) then raise exception 'This quiz is not available for your selected education profile.'; end if;
 
  if not exists(select 1 from public.questions where quiz_id=p_quiz_id) then
@@ -167,7 +167,7 @@ begin
   where q.id=p_quiz_id and q.is_published and l.is_published
    and s.is_active and g.is_active and el.is_active
    and p.education_level=el.code and p.grade=g.name
-   and (s.stream_id is null or s.stream_id=p.subject_stream_id)
+   and (el.code <> 'A/L' or exists (select 1 from public.subject_stream_assignments a where a.subject_id=s.id and a.stream_id=p.subject_stream_id))
  ) then raise exception 'This quiz is not available for your selected education profile.'; end if;
 
  select count(*) into v_correct_count from public.options o
