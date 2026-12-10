@@ -614,6 +614,8 @@ async function initStudent(){
   const saved=streams.some(x=>x.id===selectedStreamId)?selectedStreamId:"";
   selectedStreamId=saved||"";
   $("#education-stream").innerHTML=options(streams,selectedStreamId,"Choose subject stream");
+  const selected=streams.find(x=>x.id===selectedStreamId);
+  $("#education-summary").textContent=selected?"A/L · "+selected.name:"A/L · Choose stream";
  }
  async function loadEducationGrades(preferredName=""){
   if(isAL()){
@@ -949,7 +951,8 @@ async function structureTab(){
      supabase.from("subject_streams").select("id,name").is("grade_id",null).eq("is_active",true).order("name")
     ]);
     if(linkError)throw linkError;if(streamsError)throw streamsError;
-    assignmentRows=links||[];allStreams=streamsData||[];
+    allStreams=streamsData||[];const globalStreamIds=new Set(allStreams.map(x=>x.id));
+    assignmentRows=(links||[]).filter(x=>globalStreamIds.has(x.stream_id));
     const assignedIds=new Set(assignmentRows.filter(x=>x.stream_id===stream.value).map(x=>x.subject_id));
     active=active.filter(x=>assignedIds.has(x.id));
    }
