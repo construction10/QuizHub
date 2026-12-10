@@ -1160,9 +1160,11 @@ async function quizTab(){
 }
 async function questionEditor(id){
  const box=$("#question-editor");
- const {data:quiz,error:qe}=await supabase.from("quizzes").select("title").eq("id",id).single();
+ const {data:quiz,error:qe}=await supabase.from("quizzes").select("id,title").eq("id",id).single();
  if(qe)return msg(box,qe.message,true);
- const {data:questions,error:qe2}=await supabase.from("questions").select("*").eq("quiz_id",id).order("sort_order");
+ // Always use the quiz ID confirmed by Supabase, never an unverified/stale UI value.
+ const quizId=quiz.id;
+ const {data:questions,error:qe2}=await supabase.from("questions").select("*").eq("quiz_id",quizId).order("sort_order");
  if(qe2)return msg(box,qe2.message,true);
  const all=["A","B","C","D","E"];let mode=0,editing=null;
  const list=(questions||[]).map(x=>'<div class="manage-item"><span>'+esc(x.question_text)+'</span><small>'+x.marks+' mark(s)</small><button class="text-btn" data-edit-question="'+x.id+'">Edit</button><button class="text-btn" data-delete-question="'+x.id+'">Delete</button></div>').join("")||'<div class="empty">No questions have been added yet.</div>';
@@ -1267,7 +1269,7 @@ async function questionEditor(id){
      const inserted=[];
      try{
       for(let i=0;i<done.length;i++){
-       const {data:q,error}=await supabase.from("questions").insert({quiz_id:id,question_text:done[i].q,sort_order:(questions||[]).length+i+1}).select().single();if(error)throw error;
+       const {data:q,error}=await supabase.from("questions").insert({quiz_id:quizId,question_text:done[i].q,sort_order:(questions||[]).length+i+1}).select().single();if(error)throw error;
        inserted.push(q.id);
        const {error:oe}=await supabase.from("options").insert(done[i].opts.map((v,j)=>({question_id:q.id,option_text:v,is_correct:j===done[i].correctIndex,sort_order:j+1})));if(oe)throw oe;
       }
