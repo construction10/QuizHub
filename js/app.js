@@ -919,7 +919,7 @@ async function structureTab(){
      (isAL()?'<button type="button" class="text-btn" data-share-subject="'+x.id+'">Share with streams</button><button type="button" class="text-btn" data-unassign-subject="'+x.id+'">Remove from this stream</button><button type="button" class="text-btn danger" data-global-deactivate="'+x.id+'">Deactivate everywhere</button>':'<button type="button" class="text-btn" data-del-sub="'+x.id+'">Deactivate</button>')+
      '</div></div>';
    }).join("")||'<div class="empty">No subjects assigned to this stream yet.</div>';
-   $('[data-share-subject]').forEach(b=>b.onclick=async()=>{
+   $$('[data-share-subject]').forEach(b=>b.onclick=async()=>{
     try{
      const subject=active.find(x=>x.id===b.dataset.shareSubject);if(!subject)return;
      const assigned=new Set(assignmentRows.filter(x=>x.subject_id===subject.id).map(x=>x.stream_id));
@@ -942,24 +942,24 @@ async function structureTab(){
      };
     }catch(error){toast(error.message||"Could not open sharing options.","error");}
    });
-   $('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
+   $$('[data-unassign-subject]').forEach(b=>b.onclick=async()=>{
     if(!(await uiConfirm("Remove this subject from the selected stream? Its lessons, quizzes and student results will remain available in other assigned streams.",{danger:true})))return;
     const {error:removeError}=await supabase.from("subject_stream_assignments").delete().eq("subject_id",b.dataset.unassignSubject).eq("stream_id",stream.value);
     if(removeError)toast(removeError.message,"error");else{if(sub.value===b.dataset.unassignSubject)sub.value="";await loadSubjects();toast("Subject removed from this stream.");}
    });
-   $('[data-global-deactivate]').forEach(b=>b.onclick=async()=>{
+   $$('[data-global-deactivate]').forEach(b=>b.onclick=async()=>{
     if(!(await uiConfirm("Deactivate this subject in EVERY A/L stream? Its assignments, lessons, quizzes and student results will be preserved. You can reactivate it below.",{danger:true})))return;
     const {error:updateError}=await supabase.from("subjects").update({is_active:false}).eq("id",b.dataset.globalDeactivate);
     if(updateError)toast(updateError.message,"error");else{if(sub.value===b.dataset.globalDeactivate)sub.value="";await loadSubjects();toast("Subject deactivated in all streams. Existing learning data was preserved.");}
    });
-   $('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
+   $$('[data-del-sub]').forEach(b=>b.onclick=()=>toggleRow("subjects",b.dataset.delSub,false));
    if(isAL()){
     const {data:inactive,error:inactiveError}=await supabase.from("subjects").select("id,name").eq("grade_id",gr.value).eq("is_active",false).order("name");
     if(inactiveError)throw inactiveError;
     let archive=$("#inactive-subject-list");
     if(!archive){archive=document.createElement("div");archive.id="inactive-subject-list";$("#subject-list").after(archive);}
     archive.innerHTML=(inactive||[]).length?'<h4 class="muted">Deactivated A/L subjects</h4>'+(inactive||[]).map(x=>'<div class="manage-item"><span>'+esc(x.name)+'</span><button type="button" class="text-btn" data-reactivate-subject="'+x.id+'">Reactivate</button></div>').join(""):"";
-    $('[data-reactivate-subject]',archive).forEach(b=>b.onclick=async()=>{
+    $$('[data-reactivate-subject]',archive).forEach(b=>b.onclick=async()=>{
      b.disabled=true;try{const {error:reactivateError}=await supabase.from("subjects").update({is_active:true}).eq("id",b.dataset.reactivateSubject);if(reactivateError)throw reactivateError;await loadSubjects();toast("Subject reactivated. Its previous stream assignments are restored.");}
      catch(error){b.disabled=false;toast(error.message||"Could not reactivate subject.","error");}
     });
