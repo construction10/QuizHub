@@ -153,14 +153,13 @@ set search_path = ''
 as $function$
 declare
   v_grade_id uuid;
-  v_subject_found boolean := false;
 begin
-  select s.grade_id, true
-    into v_grade_id, v_subject_found
+  select s.grade_id
+    into v_grade_id
     from public.subjects as s
    where s.id = new.subject_id;
 
-  if not v_subject_found then
+  if not found then
     raise exception 'Cannot create subject-stream assignment: subject does not exist.';
   end if;
 
