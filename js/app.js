@@ -405,7 +405,7 @@ async function initStudent(){
  const streamKey="quizhub_stream_"+user.id;
  root.innerHTML=`
  <div id="student-dashboard-content">
- <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${esc(p.education_level||"Select level")} · Grade ${esc(p.grade||"—")}</span></section>
+ <section class="glass welcome"><div><span class="eyebrow">STUDENT SPACE</span><h1>Welcome, ${esc(p.full_name||user.email)} 👋</h1><p>Choose a lesson and keep building your knowledge.</p></div><span class="chip" id="education-summary">${p.education_level==="A/L"?"A/L · Choose stream":p.education_level==="O/L"?"O/L · Grade "+esc(p.grade||"—"):"Select education"}</span></section>
  <section class="glass rewards-overview" id="rewards-overview" aria-label="Your XP and level progress">
   <div class="rewards-overview-head"><div><span class="eyebrow">YOUR QUIZHUB REWARDS</span><h2>⭐ XP &amp; Level Progress</h2><p>Complete different quizzes, build a study streak and unlock rewards.</p></div><span class="rewards-level-pill" id="rewards-level-pill">Level 1</span></div>
   <div class="rewards-stat-grid">
