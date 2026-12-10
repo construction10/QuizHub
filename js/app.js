@@ -661,7 +661,10 @@ async function initStudent(){
   if(level.code==="A/L"){
    const streamId=$("#education-stream").value||selectedStreamId;
    if(!streamId){$("#learning-tree").innerHTML='<div class="empty">Please select your A/L subject stream above.</div>';return;}
-   chosen=chosen.filter(s=>s.stream_id===streamId);
+   const {data:assignments,error:assignmentError}=await supabase.from("subject_stream_assignments").select("subject_id").eq("stream_id",streamId);
+   if(assignmentError)throw assignmentError;
+   const visibleSubjectIds=new Set((assignments||[]).map(x=>x.subject_id));
+   chosen=chosen.filter(s=>visibleSubjectIds.has(s.id));
   }
   if(!chosen.length){$("#learning-tree").innerHTML='<div class="empty">No subjects are available for this selection yet.</div>';return;}
   if(activeSubjectViewId){
