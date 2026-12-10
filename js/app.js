@@ -1017,16 +1017,17 @@ async function quizTab(){
  const stateKey="quizhub_admin_quiz_builder_selection_v2";
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(stateKey)||"{}")||{};}catch{saved={};}
- const [{data:levels,error:levelError},{data:grades,error:gradeError},{data:streams,error:streamError},{data:subjects,error:subjectError},{data:quizzes,error:quizError}]=await Promise.all([
+ const [{data:levels,error:levelError},{data:grades,error:gradeError},{data:streams,error:streamError},{data:subjects,error:subjectError},{data:quizzes,error:quizError},{data:subjectAssignments,error:assignmentError}]=await Promise.all([
   supabase.from("education_levels").select("id,code").order("code"),
   supabase.from("grades").select("id,name,level_id").eq("is_active",true).order("sort_order").order("name"),
   supabase.from("subject_streams").select("id,name,grade_id,is_active").eq("is_active",true).order("name"),
   supabase.from("subjects").select("id,name,grade_id,stream_id,is_active").eq("is_active",true).order("name"),
-  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true})
+  supabase.from("quizzes").select("*,lessons(id,title,subject_id,subjects(id,name,grade_id,stream_id,grades(name,level_id),subject_streams(name)))").order("created_at",{ascending:true}),
+  supabase.from("subject_stream_assignments").select("subject_id,stream_id")
  ]);
- const failed=[levelError,gradeError,streamError,subjectError,quizError].find(Boolean);
+ const failed=[levelError,gradeError,streamError,subjectError,quizError,assignmentError].find(Boolean);
  if(failed)return msg(c,failed.message,true);
- const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[];
+ const levelRows=levels||[],gradeRows=grades||[],streamRows=streams||[],subjectRows=subjects||[],quizRows=quizzes||[],subjectAssignmentRows=subjectAssignments||[];
  const levelId=code=>levelRows.find(x=>x.code===code)?.id||"";
  const alGradeIds=new Set(gradeRows.filter(g=>g.level_id===levelId("A/L")).map(g=>g.id));
  const streamNames=[...new Set(streamRows.filter(x=>alGradeIds.has(x.grade_id)).map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -1060,7 +1061,10 @@ async function quizTab(){
   const section=sectionSelect.value,subject=q.lessons?.subjects;
   if(!section||!subject)return false;
   if(subject.grades?.level_id!==selectedLevel())return false;
-  if(section==="A/L"&&streamSelect.value&&subject.subject_streams?.name!==streamSelect.value)return false;
+  if(section==="A/L"&&streamSelect.value){
+   const selectedStream=selectedStreamRow();
+   if(!selectedStream||!subjectAssignmentRows.some(a=>a.subject_id===subject.id&&a.stream_id===selectedStream.id))return false;
+  }
   if(gradeSelect.value&&subject.grade_id!==gradeSelect.value)return false;
   if(subjectSelect.value&&subject.id!==subjectSelect.value)return false;
   if(lessonSelect.value&&q.lesson_id!==lessonSelect.value)return false;
@@ -1111,7 +1115,7 @@ async function quizTab(){
   let rows=[];
   if(gradeId){
    if(section==="O/L")rows=subjectRows.filter(s=>s.grade_id===gradeId&&!s.stream_id);
-   else{const stream=selectedStreamRow();if(stream)rows=subjectRows.filter(s=>s.grade_id===gradeId&&s.stream_id===stream.id);}
+   else{const stream=selectedStreamRow();if(stream){const assigned=new Set(subjectAssignmentRows.filter(a=>a.stream_id===stream.id).map(a=>a.subject_id));rows=subjectRows.filter(s=>s.grade_id===gradeId&&assigned.has(s.id));}}
   }
   setOptions(subjectSelect,rows,"Choose subject",keep);
   subjectSelect.disabled=!rows.length;
