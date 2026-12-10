@@ -775,7 +775,7 @@ async function initStudent(){
  async function loadAnalytics(){
   const host=$("#analytics-content");if(!host)return;
   host.innerHTML='<div class="empty">Updating your analytics…</div>';
-  const {data,error}=await supabase.rpc("get_quizhub_analytics");
+  const {data,error}=await supabase.rpc("get_quizhub_student_analytics");
   if(error){host.innerHTML='<div class="notice error">Analytics could not be loaded. Please run the latest analytics SQL setup in Supabase. '+esc(error.message)+'</div>';return;}
   const platform=data?.platform||{},me=data?.me||{},board=data?.leaderboard||[],recent=data?.recent||[];
   const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:1});
