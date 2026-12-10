@@ -38,7 +38,7 @@ on conflict(subject_id,stream_id) do nothing;
 -- The oldest subject row becomes canonical; lessons are re-parented without changing
 -- lesson, quiz, question, attempt or answer IDs. No learning content is deleted.
 create temporary table quizhub_subject_merge_map on commit drop as
-select id as old_subject_id,
+select s.id as old_subject_id,
        first_value(id) over (
         partition by grade_id, lower(trim(name))
         order by created_at, id
